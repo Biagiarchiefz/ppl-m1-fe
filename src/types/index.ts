@@ -3,6 +3,7 @@ export type * from "./api.types";
 export type * from "./auth.types";
 export type * from "./user.types";
 export type * from "./role.types";
+export type * from "./permissionRegistry.types";
 export type * from "./division.types";
 export type * from "./audit.types";
 export type * from "./dashboard.types";

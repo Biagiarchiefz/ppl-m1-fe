@@ -12,3 +12,9 @@ export const selectLogout = (s: AuthState) => s.logout;
 export function isSuperAdmin(user: SessionUser | null): boolean {
   return user?.is_super_admin === true;
 }
+
+/** true bila akun memiliki slug hak akses ini (exact match, Bagian 6.2). Super admin selalu true. */
+export function hasPermission(user: SessionUser | null, slug: string): boolean {
+  if (!user) return false;
+  return user.is_super_admin || (user.permissions ?? []).includes(slug);
+}

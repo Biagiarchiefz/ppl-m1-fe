@@ -39,9 +39,9 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: STORAGE_KEY,
-      // Versi 1: profil sesi kini dari GET /me (is_super_admin, tanpa daftar
-      // izin). Sesi versi lama dibuang sehingga pengguna diminta login ulang.
-      version: 1,
+      // Versi 2: profil sesi kini membawa `module` dan `permissions`. Sesi versi
+      // lama dibuang sehingga pengguna diminta login ulang.
+      version: 2,
       migrate: () => ({ token: null, user: null, remember: false }),
       storage: createJSONStorage(() => rememberAwareStorage),
       partialize: ({ token, user, remember }) => ({ token, user, remember }),

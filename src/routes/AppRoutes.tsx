@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import PageLoader from "../components/common/PageLoader/PageLoader";
 import ProtectedRoute from "./ProtectedRoute";
 import { homePath } from "./homePath";
+import { M1_PERMISSIONS } from "../config/access";
 
 // Lazy-load per halaman: kode tiap halaman diunduh saat pertama kali dibuka,
 // jadi halaman login tidak ikut memuat kode dashboard, tabel, dan form admin.
@@ -13,6 +14,7 @@ const ProfilePage = lazy(() => import("../pages/User/ProfilePage"));
 const AdminDashboardPage = lazy(() => import("../pages/Admin/DashboardPage"));
 const UsersPage = lazy(() => import("../pages/Admin/UsersPage"));
 const RolesPage = lazy(() => import("../pages/Admin/RolesPage"));
+const PermissionsPage = lazy(() => import("../pages/Admin/PermissionsPage"));
 const DivisionsPage = lazy(() => import("../pages/Admin/DivisionsPage"));
 const AuditLogsPage = lazy(() => import("../pages/Admin/AuditLogsPage"));
 
@@ -29,7 +31,11 @@ const AppRoutes = () => (
           <Route path="/dashboard" element={<Navigate to="/profile" replace />} />
           <Route path="/change-password" element={<Navigate to="/profile" replace />} />
         </Route>
-        {/* Semua menu pengelolaan M1 kini khusus super admin. */}
+        {/* Katalog hak akses: super admin dan admin modul (ditunjuk super admin). */}
+        <Route element={<ProtectedRoute permission={M1_PERMISSIONS.registrySubmit} />}>
+          <Route path="/admin/permissions" element={<PermissionsPage />} />
+        </Route>
+        {/* Menu pengelolaan M1 lainnya khusus super admin. */}
         <Route element={<ProtectedRoute superAdminOnly />}>
           <Route path="/admin" element={<AdminDashboardPage />} />
           <Route path="/admin/users" element={<UsersPage />} />

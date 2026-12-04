@@ -1,4 +1,6 @@
 import { apiRequest } from "../../../services/api";
+import { USE_PERMISSION_MOCK } from "../../../config/env";
+import { mockAccessFor } from "../../permissions/services/permissions.service";
 import type { LoginResult, Me } from "../../../types";
 
 export function login(email: string, password: string) {
@@ -10,8 +12,12 @@ export function login(email: string, password: string) {
 }
 
 // token diisi saat dipanggil tepat setelah login, sebelum sesi disimpan.
-export function getMe(token?: string) {
-  return apiRequest<Me>("/me", token ? { token } : {});
+// [MOCK /me] Backend belum mengirim `module` & `permissions`; selama mode contoh
+// keduanya diisi dari registry hak akses tiruan (admin modul ditunjuk super admin).
+export async function getMe(token?: string): Promise<Me> {
+  const me = await apiRequest<Me>("/me", token ? { token } : {});
+  if (!USE_PERMISSION_MOCK) return { ...me, module: me.module ?? null, permissions: me.permissions ?? [] };
+  return { ...me, ...mockAccessFor(me.user_id, me.is_super_admin) };
 }
 
 // Token dikirim eksplisit karena sesi lokal langsung dihapus; auth: false agar

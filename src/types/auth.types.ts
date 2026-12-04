@@ -1,7 +1,7 @@
 // Sesi, akun yang sedang login, dan form ubah kata sandi.
 
-// Profil dari GET /me (klaim JWT). Backend tidak mengirim daftar izin;
-// akses menu ditentukan dari `is_super_admin`.
+// Profil dari GET /me (klaim JWT). Akses menu ditentukan dari `is_super_admin`
+// dan `permissions` (slug kontrak RBAC).
 export interface SessionUser {
   user_id: number;
   name: string;
@@ -10,6 +10,10 @@ export interface SessionUser {
   partner_id: number | null;
   unit_usaha_id: number | null;
   is_super_admin: boolean;
+  /** [MOCK /me] Kode modul pengaju bila akun ini admin modul; null untuk akun lain. */
+  module: string | null;
+  /** [MOCK /me] Slug hak akses akun ini (klaim `permissions` JWT, Bagian 6.2). */
+  permissions: string[];
 }
 
 // POST /auth/login hanya mengembalikan token; profil diambil lewat GET /me.

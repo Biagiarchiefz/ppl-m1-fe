@@ -1,9 +1,11 @@
-import { FolderTree, History, LayoutDashboard, Shield, Users } from "lucide-react";
-import { isSuperAdmin } from "../store";
+import { FolderTree, History, KeyRound, LayoutDashboard, Shield, Users } from "lucide-react";
+import { hasPermission, isSuperAdmin } from "../store";
+import { M1_PERMISSIONS } from "./access";
 import { DEFAULT_MODULE_SECTION, moduleMenus } from "./modules";
 import type { ActivePage, NavItem, NavSection, SessionUser } from "../types";
 
-// Menu M1. Tidak ada lagi role admin biasa: semua menu pengelolaan khusus super admin.
+// Menu M1. Menu pengelolaan khusus super admin, kecuali Katalog hak akses yang juga
+// terbuka untuk admin modul (akun yang memiliki iam.permission.submit).
 const M1_SECTIONS: NavSection[] = [
   {
     title: "Utama",
@@ -12,12 +14,12 @@ const M1_SECTIONS: NavSection[] = [
   },
   {
     title: "Pengguna & akses",
-    superAdminOnly: true,
     items: [
-      { icon: Users, label: "Pengguna", to: "/admin/users" },
-      { icon: Shield, label: "Peran & hak akses", to: "/admin/roles" },
-      { icon: FolderTree, label: "Divisi", to: "/admin/divisions" },
-      { icon: History, label: "Audit log", to: "/admin/audit-logs" },
+      { icon: Users, label: "Pengguna", to: "/admin/users", superAdminOnly: true },
+      { icon: Shield, label: "Peran & hak akses", to: "/admin/roles", superAdminOnly: true },
+      { icon: KeyRound, label: "Katalog hak akses", to: "/admin/permissions", permission: M1_PERMISSIONS.registrySubmit },
+      { icon: FolderTree, label: "Divisi", to: "/admin/divisions", superAdminOnly: true },
+      { icon: History, label: "Audit log", to: "/admin/audit-logs", superAdminOnly: true },
     ],
   },
 ];
@@ -42,7 +44,10 @@ export const NAV_SECTIONS: NavSection[] = [...M1_SECTIONS, ...moduleSections()];
 export function visibleSections(user: SessionUser | null): NavSection[] {
   const admin = isSuperAdmin(user);
   return NAV_SECTIONS.filter((section) => !section.superAdminOnly || admin)
-    .map((section) => ({ ...section, items: section.items.filter((item) => !item.superAdminOnly || admin) }))
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => (!item.superAdminOnly || admin) && (!item.permission || hasPermission(user, item.permission))),
+    }))
     .filter((section) => section.items.length > 0);
 }
 

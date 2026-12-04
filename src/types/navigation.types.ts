@@ -8,6 +8,7 @@ export interface NavItem {
   label: string;
   to: string;
   superAdminOnly?: boolean; // tampil hanya untuk super admin
+  permission?: string; // tampil hanya bila akun memiliki slug hak akses ini
   exact?: boolean; // aktif hanya bila path persis sama (mis. /admin)
   // Menu modul lain (aplikasi terpisah): dibuka dengan muat ulang halaman,
   // bukan lewat router M1.
