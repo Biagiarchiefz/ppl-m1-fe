@@ -3,7 +3,8 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { permissionRegistryKeys, registerPermissions, updatePermission } from "../services/permissions.service";
 import { buildSlug, permissionSchema } from "../schemas/permissions.schema";
-import { CONTRACT_VERSION, isApprovedAction, isNewAction, slugIssues } from "../contract";
+import { CONTRACT_VERSION, isApprovedAction, isNewAction, similarActions, slugIssues } from "../contract";
+import type { ComboboxOption } from "../../../components/common/Combobox/Combobox";
 import { useApiMutation } from "../../../hooks/useApiMutation";
 import { applyServerErrors } from "../../../utils/formErrors";
 import type { ContractIssue, PermissionForm, RegisteredPermission, RegistryContext, RegistryReference } from "../../../types";
@@ -40,6 +41,7 @@ export function usePermissionForm(
       domain: permission?.domain ?? "",
       entity: permission?.slug.split(".")[1] ?? "",
       action: permission?.slug.split(".")[2] ?? "",
+      proposeAction: false,
       actionDescription: "",
       name: permission?.name ?? "",
       description: permission?.description ?? "",
@@ -47,21 +49,40 @@ export function usePermissionForm(
     resolver: zodResolver(permissionSchema(isEdit, ctx)),
   });
 
-  const [module, domain, entity, action] = useWatch({ control, name: ["module", "domain", "entity", "action"] });
+  const [module, domain, entity, action, proposeAction] = useWatch({ control, name: ["module", "domain", "entity", "action", "proposeAction"] });
 
   // Dropdown domain berisi domain aktif milik modul terpilih (data registry, bukan daftar tetap).
   const domainOptions = reference.domains
     .filter((d) => d.module === module && d.status === "active")
     .map((d) => ({ value: d.code, label: `${d.code} — ${d.name}` }));
   const moduleOptions = reference.modules.map((m) => ({ value: m.code, label: `${m.code} — ${m.name}` }));
-  // Saran aksi: standar + kustom yang disetujui + usulan modul ini yang masih menunggu.
-  const actionSuggestions = reference.actions.filter((a) => a.status === "approved" || (a.status === "pending" && a.module === module));
-  const newAction = !isEdit && isNewAction(action, ctx);
+  // Pilihan aksi di combobox: standar, kustom disetujui, dan usulan modul ini yang masih menunggu.
+  // Bila yang diketik tidak ada di daftar tetapi mirip aksi lain, saran itu disematkan di atas.
+  const similar = action && !ctx.actions.some((a) => a.code === action) ? similarActions(action, ctx) : [];
+  const actionOptions: ComboboxOption[] = [
+    ...reference.actions
+      .filter((a) => similar.includes(a.code))
+      .map((a) => ({ value: a.code, description: a.description, group: "Mungkin maksud Anda", pinned: true })),
+    ...reference.actions.filter((a) => a.is_standard).map((a) => ({ value: a.code, description: a.description, group: "Aksi standar" })),
+    ...reference.actions
+      .filter((a) => !a.is_standard && a.status === "approved")
+      .map((a) => ({ value: a.code, description: a.description, group: "Aksi kustom disetujui" })),
+    ...reference.actions
+      .filter((a) => !a.is_standard && a.status === "pending" && a.module === module)
+      .map((a) => ({ value: a.code, description: a.description, group: "Usulan modul ini", badge: "Menunggu" })),
+  ];
+  const selectedAction = reference.actions.find((a) => a.code === action);
+  // Opsi "Usulkan aksi baru" hanya untuk teks yang memang belum dikenal (bukan sinonim/aksi yang sudah ada).
+  const canProposeAction = !isEdit && isNewAction(action, ctx);
+  const newAction = canProposeAction && proposeAction;
 
   // Pratinjau slug langsung dari isian; galat baru ditampilkan setelah ketiga segmen terisi.
   const slug = isEdit ? permission.slug : buildSlug({ domain, entity, action });
   const complete = Boolean(domain && entity && action);
   const previewIssues: ContractIssue[] = isEdit || !complete ? [] : [...slugIssues(slug, ctx, module || null)];
+  if (complete && canProposeAction && !proposeAction) {
+    previewIssues.push({ level: "error", message: "Aksi belum ada di daftar; pilih “Usulkan aksi baru” bila memang baru" });
+  }
   if (!isEdit && complete && ctx.existingSlugs.has(slug)) previewIssues.push({ level: "error", message: "Slug sudah terdaftar" });
 
   const mutation = useApiMutation(
@@ -77,7 +98,7 @@ export function usePermissionForm(
                 name: form.name.trim(),
                 description: form.description.trim(),
                 domain: form.domain,
-                action_description: isNewAction(form.action, ctx) ? form.actionDescription.trim() : undefined,
+                action_description: isNewAction(form.action, ctx) && form.proposeAction ? form.actionDescription.trim() : undefined,
               },
             ],
           }),
@@ -105,8 +126,20 @@ export function usePermissionForm(
     moduleLocked: isEdit || access.ownModule !== null,
     moduleOptions,
     domainOptions,
-    actionSuggestions,
+    actionOptions,
+    selectedAction,
+    canProposeAction,
     newAction,
+    pendingApproval: complete && !isApprovedAction(action, ctx),
+    // Mengetik ulang membatalkan usulan; usulan hanya lewat opsi eksplisit di combobox.
+    typeAction: (text: string) => {
+      setValue("action", text, { shouldValidate: Boolean(errors.action) });
+      setValue("proposeAction", false);
+    },
+    proposeNewAction: (text: string) => {
+      setValue("action", text);
+      setValue("proposeAction", true, { shouldValidate: true });
+    },
     slug,
     complete,
     previewIssues,

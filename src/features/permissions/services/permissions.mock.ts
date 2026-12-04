@@ -6,7 +6,7 @@
 import { ApiError } from "../../../services/api";
 import { useAuthStore } from "../../../store";
 import { M1_PERMISSIONS } from "../../../config/access";
-import { codeIssues, entryIssues, firstError, hasError, isApprovedAction, newDomainIssues, STANDARD_ACTIONS } from "../contract";
+import { codeIssues, entryIssues, firstError, hasError, isApprovedAction, newActionIssues, newDomainIssues, STANDARD_ACTIONS } from "../contract";
 import type {
   ActionStatus,
   CreateDomainInput,
@@ -19,6 +19,7 @@ import type {
   PermissionRegistrationPayload,
   PermissionRegistrationResult,
   PermissionRegistryFilter,
+  ProposeActionInput,
   RegisteredPermission,
   RegistryContext,
   RegistryReference,
@@ -43,33 +44,40 @@ interface StoredAction {
   module: string;
   status: ActionStatus;
 }
+/** Hak akses yang dipasang pada peran (peran-nya sendiri ada di backend asli M1). */
+interface StoredRolePermissions {
+  role_id: number;
+  role_code: string;
+  permission_codes: string[];
+}
 interface Db {
   modules: StoredModule[];
   domains: StoredDomain[];
   actions: StoredAction[]; // hanya aksi kustom; aksi standar dari kontrak
   permissions: RegisteredPermission[];
+  role_permissions: StoredRolePermissions[];
 }
 
 const SEED_TIME = "2026-11-20T08:00:00.000Z";
 const delay = () => new Promise((resolve) => setTimeout(resolve, LATENCY_MS));
 const nowIso = () => new Date().toISOString();
 
-type SeedPermission = [slug: string, name: string, description: string, module: string, roleCount: number, status?: RegisteredPermission["status"]];
+type SeedPermission = [slug: string, name: string, description: string, module: string, status?: RegisteredPermission["status"]];
 
 // M1 sendiri + satu modul contoh (Bagian 4.2) termasuk satu aksi kustom yang menunggu persetujuan.
 const SEED_PERMISSIONS: SeedPermission[] = [
-  ["iam.user.view", "View User", "Melihat daftar dan detail pengguna", "identity-access", 3],
-  ["iam.user.create", "Create User", "Menambahkan akun pengguna baru", "identity-access", 1],
-  ["iam.user.edit", "Edit User", "Mengubah data akun pengguna", "identity-access", 1],
-  ["iam.role.view", "View Role", "Melihat daftar peran", "identity-access", 2],
-  ["iam.role.assign", "Assign Role", "Menetapkan peran ke pengguna", "identity-access", 1],
-  ["iam.audit-log.view", "View Audit Log", "Melihat jejak audit aktivitas", "identity-access", 2],
-  [M1_PERMISSIONS.registrySubmit, "Submit Permission", "Mendaftarkan domain & hak akses milik modul sendiri", "identity-access", 1],
-  [M1_PERMISSIONS.registryManage, "Manage Permission", "Mengelola modul pengaju dan menyetujui aksi kustom", "identity-access", 1],
-  ["partner.vendor.view", "View Vendor", "Melihat daftar dan detail data vendor", "partner-management", 2],
-  ["partner.vendor.verify", "Verify Vendor", "Melakukan verifikasi data vendor", "partner-management", 1],
-  ["partner.vendor.approve", "Approve Vendor", "Memberikan persetujuan pendaftaran vendor", "partner-management", 0],
-  ["partner.vendor.blacklist", "Blacklist Vendor", "Memasukkan vendor ke daftar hitam", "partner-management", 0, "pending"],
+  ["iam.user.view", "View User", "Melihat daftar dan detail pengguna", "identity-access"],
+  ["iam.user.create", "Create User", "Menambahkan akun pengguna baru", "identity-access"],
+  ["iam.user.edit", "Edit User", "Mengubah data akun pengguna", "identity-access"],
+  ["iam.role.view", "View Role", "Melihat daftar peran", "identity-access"],
+  ["iam.role.assign", "Assign Role", "Menetapkan peran ke pengguna", "identity-access"],
+  ["iam.audit-log.view", "View Audit Log", "Melihat jejak audit aktivitas", "identity-access"],
+  [M1_PERMISSIONS.registrySubmit, "Submit Permission", "Mendaftarkan domain & hak akses milik modul sendiri", "identity-access"],
+  [M1_PERMISSIONS.registryManage, "Manage Permission", "Mengelola modul pengaju dan menyetujui aksi kustom", "identity-access"],
+  ["partner.vendor.view", "View Vendor", "Melihat daftar dan detail data vendor", "partner-management"],
+  ["partner.vendor.verify", "Verify Vendor", "Melakukan verifikasi data vendor", "partner-management"],
+  ["partner.vendor.approve", "Approve Vendor", "Memberikan persetujuan pendaftaran vendor", "partner-management"],
+  ["partner.vendor.blacklist", "Blacklist Vendor", "Memasukkan vendor ke daftar hitam", "partner-management", "pending"],
 ];
 
 function seed(): Db {
@@ -83,24 +91,29 @@ function seed(): Db {
       { code: "partner", name: "Partner", description: "Kemitraan dan verifikasi vendor", module: "partner-management", status: "active", created_at: SEED_TIME },
     ],
     actions: [{ code: "blacklist", description: "Memasukkan ke daftar hitam", module: "partner-management", status: "pending" }],
-    permissions: SEED_PERMISSIONS.map(([slug, name, description, module, roleCount, status = "approved"]) => ({
+    permissions: SEED_PERMISSIONS.map(([slug, name, description, module, status = "approved"]) => ({
       slug,
       name,
       description,
       domain: slug.split(".")[0],
       module,
       status,
-      role_count: roleCount,
+      role_count: 0, // dihitung dari role_permissions saat dibaca
       created_at: SEED_TIME,
       updated_at: SEED_TIME,
     })),
+    role_permissions: [],
   };
 }
 
 function load(): Db {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw) as Db;
+    if (raw) {
+      const db = JSON.parse(raw) as Db;
+      db.role_permissions ??= []; // data versi sebelumnya belum punya field ini
+      return db;
+    }
   } catch {
     // Data rusak: mulai lagi dari data awal.
   }
@@ -138,6 +151,10 @@ function validationError(fields: Record<string, string>, message = "Data tidak s
 
 // ---------- Bentuk respons (jumlah dihitung saat dibaca).
 
+/** Jumlah peran yang memakai slug ini, dari penetapan hak akses peran. */
+const roleCount = (db: Db, slug: string) => db.role_permissions.filter((r) => r.permission_codes.includes(slug)).length;
+const withUsage = (db: Db, p: RegisteredPermission): RegisteredPermission => ({ ...p, role_count: roleCount(db, p.slug) });
+
 function actionRecords(db: Db): PermissionActionRecord[] {
   const count = (code: string) => db.permissions.filter((p) => p.slug.split(".")[2] === code).length;
   return [
@@ -173,8 +190,10 @@ export async function reference(): Promise<RegistryReference> {
 export async function list(filter: PermissionRegistryFilter): Promise<ListResult<RegisteredPermission>> {
   await delay();
   const q = filter.q?.toLowerCase() ?? "";
-  const rows = load()
-    .permissions.filter((p) => !filter.domain || p.domain === filter.domain)
+  const db = load();
+  const rows = db.permissions
+    .map((p) => withUsage(db, p))
+    .filter((p) => !filter.domain || p.domain === filter.domain)
     .filter((p) => !filter.module || p.module === filter.module)
     .filter((p) => !filter.status || p.status === filter.status)
     .filter((p) => !q || [p.slug, p.name, p.description].some((text) => text.toLowerCase().includes(q)))
@@ -246,7 +265,7 @@ export async function update(slug: string, input: UpdatePermissionInput): Promis
   requireModule(target.module);
   Object.assign(target, { name: input.name.trim(), description: input.description.trim(), updated_at: nowIso() });
   save(db);
-  return target;
+  return withUsage(db, target);
 }
 
 export async function remove(slug: string): Promise<null> {
@@ -254,8 +273,9 @@ export async function remove(slug: string): Promise<null> {
   const db = load();
   const target = findPermission(db, slug);
   requireModule(target.module);
-  if (target.role_count > 0) {
-    throw new ApiError(409, "PERMISSION_IN_USE", `Hak akses masih dipakai ${target.role_count} peran; cabut dari peran terlebih dahulu`, null);
+  const used = roleCount(db, slug);
+  if (used > 0) {
+    throw new ApiError(409, "PERMISSION_IN_USE", `Hak akses masih dipakai ${used} peran; cabut dari peran terlebih dahulu`, null);
   }
   db.permissions = db.permissions.filter((p) => p.slug !== slug);
   save(db);
@@ -291,6 +311,20 @@ export async function setDomainStatus(code: string, status: DomainStatus): Promi
 }
 
 // ---------- Aksi kustom.
+
+export async function proposeAction(input: ProposeActionInput): Promise<PermissionActionRecord> {
+  await delay();
+  requireModule(input.module);
+  const db = load();
+  if (!db.modules.some((m) => m.code === input.module)) throw validationError({ module: `Modul "${input.module}" belum terdaftar` });
+  const problem = firstError(newActionIssues(input.code, { actions: actionRecords(db) }));
+  if (problem) throw validationError({ code: problem });
+  if (input.description.trim() === "") throw validationError({ description: "Arti aksi wajib diisi" });
+  const action: StoredAction = { code: input.code, description: input.description.trim(), module: input.module, status: "pending" };
+  db.actions.push(action);
+  save(db);
+  return { ...action, is_standard: false, permission_count: 0 };
+}
 
 // Menyetujui/menolak aksi ikut mengubah status hak akses yang menunggu aksi tersebut.
 export async function reviewAction(code: string, decision: "approve" | "reject"): Promise<null> {
@@ -344,10 +378,56 @@ export async function updateModule(code: string, input: UpdateModuleInput, admin
   return null;
 }
 
+// ---------- Hak akses peran (pengganti katalog izin lama backend selama mode contoh).
+
+/** Hak akses yang boleh dipasang ke peran: hanya yang disetujui (hanya ini yang masuk JWT). */
+export async function assignable(): Promise<RegisteredPermission[]> {
+  await delay();
+  const db = load();
+  return db.permissions
+    .filter((p) => p.status === "approved")
+    .map((p) => withUsage(db, p))
+    .sort((a, b) => a.module.localeCompare(b.module) || a.slug.localeCompare(b.slug));
+}
+
+export async function getRolePermissions(roleId: number): Promise<{ role_id: number; permission_codes: string[] }> {
+  await delay();
+  const found = load().role_permissions.find((r) => r.role_id === roleId);
+  return { role_id: roleId, permission_codes: found?.permission_codes ?? [] };
+}
+
+// Mengganti seluruh daftar (sama seperti PUT /roles/{id}/permissions). Galat memakai kode & pesan backend M1.
+export async function setRolePermissions(roleId: number, roleCode: string, codes: string[]): Promise<{ role_id: number; permission_codes: string[] }> {
+  await delay();
+  requireSuper();
+  const db = load();
+  if (new Set(codes).size !== codes.length) throw validationError({ permission_codes: "Terdapat kode permission duplikat" }, "Data permission tidak valid");
+  const approved = new Set(db.permissions.filter((p) => p.status === "approved").map((p) => p.slug));
+  const unknown = codes.filter((c) => !approved.has(c));
+  if (unknown.length > 0) {
+    throw validationError({ permission_codes: `Permission tidak terdaftar atau belum disetujui: ${unknown.join(", ")}` }, "Data permission tidak valid");
+  }
+  db.role_permissions = [...db.role_permissions.filter((r) => r.role_id !== roleId), { role_id: roleId, role_code: roleCode, permission_codes: codes }];
+  save(db);
+  return { role_id: roleId, permission_codes: codes };
+}
+
 // ---------- [MOCK /me] Klaim akses akun (nanti dikirim backend di GET /me / JWT).
 
-export function accessFor(userId: number, isSuperAdmin: boolean): { module: string | null; permissions: string[] } {
-  if (isSuperAdmin) return { module: null, permissions: [M1_PERMISSIONS.registrySubmit, M1_PERMISSIONS.registryManage] };
-  const module = load().modules.find((m) => m.admin_user_id === userId);
-  return module ? { module: module.code, permissions: [M1_PERMISSIONS.registrySubmit] } : { module: null, permissions: [] };
+/**
+ * `permissions` = slug dari peran akun (hanya yang masih disetujui) + izin M1 untuk
+ * super admin / admin modul. Ini meniru klaim "permissions" JWT (Bagian 6.2).
+ */
+export function accessFor(user: { user_id: number; is_super_admin: boolean; role: string }): { module: string | null; permissions: string[] } {
+  const db = load();
+  const approved = new Set(db.permissions.filter((p) => p.status === "approved").map((p) => p.slug));
+  const fromRole = (db.role_permissions.find((r) => r.role_code === user.role)?.permission_codes ?? []).filter((c) => approved.has(c));
+  const module = user.is_super_admin ? undefined : db.modules.find((m) => m.admin_user_id === user.user_id);
+  const extra = user.is_super_admin
+    ? [M1_PERMISSIONS.registrySubmit, M1_PERMISSIONS.registryManage]
+    : module
+      ? [M1_PERMISSIONS.registrySubmit]
+      : [];
+  // Tanpa duplikat (Bagian 6.2).
+  return { module: module?.code ?? null, permissions: [...new Set([...fromRole, ...extra])] };
 }

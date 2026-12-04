@@ -3,6 +3,7 @@ import { Controller } from "react-hook-form";
 import Modal, { ModalFooter } from "../../../components/common/Modal/Modal";
 import Input from "../../../components/common/Input/Input";
 import Select from "../../../components/common/Select/Select";
+import Combobox from "../../../components/common/Combobox/Combobox";
 import Button from "../../../components/common/Button/Button";
 import Alert from "../../../components/common/Alert/Alert";
 import FormSection from "../../../components/common/FormSection/FormSection";
@@ -22,14 +23,12 @@ interface PermissionFormModalProps {
   onSaved: (message: string) => void;
 }
 
-const ACTION_LIST_ID = "daftar-aksi-hak-akses";
-
 const PermissionFormModal = ({ permission, access, reference, ctx, onClose, onSaved }: PermissionFormModalProps) => {
   const f = usePermissionForm(permission, access, reference, ctx, onSaved);
   const { isEdit, register, control, errors, slug, complete, previewIssues } = f;
   const [domain, entity, action] = slug.split(".");
   const valid = complete && !hasError(previewIssues);
-  const pending = valid && previewIssues.some((i) => i.level === "warning" && i.message.startsWith("Aksi kustom"));
+  const pending = valid && f.pendingApproval;
 
   return (
     <Modal
@@ -139,30 +138,31 @@ const PermissionFormModal = ({ permission, access, reference, ctx, onClose, onSa
             <Controller
               control={control}
               name="action"
-              render={({ field }) => {
-                const known = f.actionSuggestions.find((a) => a.code === field.value);
-                return (
-                  <Input
-                    label="Aksi"
-                    id="perm-action"
-                    list={ACTION_LIST_ID}
-                    name={field.name}
-                    ref={field.ref}
-                    value={field.value}
-                    onBlur={field.onBlur}
-                    onChange={(e) => field.onChange(e.target.value.toLowerCase().replace(/\s+/g, "-"))}
-                    placeholder="Ketik, mis. view, approve, dispatch"
-                    error={errors.action?.message}
-                    hint={known ? known.description : f.newAction ? "Aksi kustom: perlu persetujuan super admin." : "Pilih dari saran atau ketik aksi baru."}
-                  />
-                );
-              }}
+              render={({ field }) => (
+                <Combobox
+                  label="Aksi"
+                  id="perm-action"
+                  name={field.name}
+                  ref={field.ref}
+                  value={field.value}
+                  options={f.actionOptions}
+                  onChange={f.typeAction}
+                  onBlur={field.onBlur}
+                  onCreate={f.canProposeAction ? f.proposeNewAction : undefined}
+                  createLabel={(text) => `Usulkan aksi baru: ${text}`}
+                  normalize={(text) => text.toLowerCase().replace(/\s+/g, "-")}
+                  placeholder="Cari aksi, mis. view, approve"
+                  error={errors.action?.message}
+                  hint={
+                    f.newAction
+                      ? "Aksi kustom: perlu persetujuan super admin."
+                      : f.selectedAction
+                        ? f.selectedAction.description
+                        : "Pilih dari daftar; aksi baru diusulkan lewat opsi terakhir."
+                  }
+                />
+              )}
             />
-            <datalist id={ACTION_LIST_ID}>
-              {f.actionSuggestions.map((a) => (
-                <option key={a.code} value={a.code}>{a.is_standard ? a.description : `${a.description} (kustom${a.status === "pending" ? ", menunggu" : ""})`}</option>
-              ))}
-            </datalist>
 
             {f.newAction && (
               <div className="sm:col-span-2">

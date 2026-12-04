@@ -1,6 +1,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createRole, roleKeys, setRolePermissions } from "../services/roles.service";
+import { permissionRegistryKeys } from "../../permissions/services/permissions.service";
 import { roleSchema } from "../schemas/roles.schema";
 import { useApiMutation } from "../../../hooks/useApiMutation";
 import { applyServerErrors } from "../../../utils/formErrors";
@@ -44,7 +45,7 @@ export function useRoleForm(role: Role | null, initialPermissions: string[], onS
   const mutation = useApiMutation(
     (form: RoleForm): Promise<unknown> =>
       role
-        ? setRolePermissions(role.id, form.permissions)
+        ? setRolePermissions(role, form.permissions)
         : createRole({
             code: form.code,
             name: form.name,
@@ -52,7 +53,8 @@ export function useRoleForm(role: Role | null, initialPermissions: string[], onS
             description: form.description.trim() || undefined,
             permission_codes: form.permissions,
           }),
-    [roleKeys.all],
+    // Jumlah "dipakai N peran" di Katalog Hak Akses ikut berubah.
+    [roleKeys.all, permissionRegistryKeys.all],
   );
 
   const onSubmit = handleSubmit(async (form) => {

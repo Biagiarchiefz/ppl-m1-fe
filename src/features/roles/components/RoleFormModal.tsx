@@ -5,6 +5,7 @@ import Input from "../../../components/common/Input/Input";
 import Button from "../../../components/common/Button/Button";
 import Alert from "../../../components/common/Alert/Alert";
 import FormSection from "../../../components/common/FormSection/FormSection";
+import { USE_PERMISSION_MOCK } from "../../../config/env";
 import { groupByModule, toggleModule, togglePermission, useRoleForm } from "../hooks/useRoleForm";
 import { useRolePermissions } from "../hooks/useRolePermissions";
 import type { Permission, Role } from "../../../types";
@@ -53,6 +54,12 @@ const RoleFormBody = ({ role, permissions, initialPermissions, onClose, onSaved 
         </FormSection>
       )}
 
+      {USE_PERMISSION_MOCK && (
+        <Alert tone="info">
+          Daftar hak akses diambil dari Katalog Hak Akses (hanya yang disetujui). Mode contoh: penetapannya disimpan di browser ini, belum ke backend.
+        </Alert>
+      )}
+
       <Controller
         control={control}
         name="permissions"
@@ -78,7 +85,11 @@ const RoleFormBody = ({ role, permissions, initialPermissions, onClose, onSaved 
               }
             >
               {errors.permissions?.message && <p className="text-xs text-danger sm:col-span-2">{errors.permissions.message}</p>}
-              {permissions.length === 0 && <p className="text-sm text-text-muted sm:col-span-2">Katalog hak akses belum tersedia.</p>}
+              {permissions.length === 0 && (
+                <p className="text-sm text-text-muted sm:col-span-2">
+                  {USE_PERMISSION_MOCK ? "Belum ada hak akses yang disetujui di Katalog Hak Akses." : "Katalog hak akses belum tersedia."}
+                </p>
+              )}
               {groupByModule(permissions).map(([module, perms]) => {
                 const codes = perms.map((p) => p.code);
                 const checkedCount = codes.filter((code) => selected.includes(code)).length;
@@ -103,7 +114,8 @@ const RoleFormBody = ({ role, permissions, initialPermissions, onClose, onSaved 
                         >
                           <input type="checkbox" checked={checked} onChange={() => field.onChange(togglePermission(selected, p.code))} className="mt-0.5 size-4 shrink-0 accent-brand-primary" />
                           <span className="min-w-0">
-                            <span className="block leading-5 text-text-default">{p.description}</span>
+                            {p.name && <span className="block leading-5 font-medium text-text-strong">{p.name}</span>}
+                            <span className={`block leading-5 ${p.name ? "text-xs text-text-muted" : "text-text-default"}`}>{p.description}</span>
                             <span className="block truncate font-mono text-[11px] text-text-subtle">{p.code}</span>
                           </span>
                         </label>

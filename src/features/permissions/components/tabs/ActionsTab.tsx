@@ -1,21 +1,24 @@
-import { Check, X } from "lucide-react";
+import { Check, Plus, X } from "lucide-react";
 import ConfirmDialog from "../../../../components/common/ConfirmDialog/ConfirmDialog";
 import RowAction from "../../../../components/common/RowAction/RowAction";
+import ActionFormModal from "../ActionFormModal";
 import { StatusBadge } from "../ContractIssues";
 import { useActionsTab } from "../../hooks/useActionsTab";
-import type { RegistryReference } from "../../../../types";
+import type { RegistryContext, RegistryReference } from "../../../../types";
 import type { RegistryAccess } from "../../hooks/useRegistry";
 
 interface TabProps {
   access: RegistryAccess;
   reference: RegistryReference;
+  ctx: RegistryContext;
 }
 
 // Kosakata aksi: standar (langsung disetujui) + kustom usulan modul (menunggu super admin).
 // Aksi kustom diajukan otomatis saat modul mendaftarkan hak akses dengan aksi yang belum dikenal.
-const ActionsTab = ({ access, reference }: TabProps) => {
+const ActionsTab = ({ access, reference, ctx }: TabProps) => {
   const t = useActionsTab();
   const standard = reference.actions.filter((a) => a.is_standard);
+  const moduleOptions = reference.modules.map((m) => ({ value: m.code, label: `${m.code} — ${m.name}` }));
   const custom = reference.actions.filter((a) => !a.is_standard && (!access.ownModule || a.module === access.ownModule || a.status === "approved"));
 
   return (
@@ -33,11 +36,17 @@ const ActionsTab = ({ access, reference }: TabProps) => {
       </section>
 
       <section className="mt-4 overflow-hidden rounded-card border border-neutral-line bg-neutral-surface shadow-card">
-        <div className="border-b border-neutral-line px-4 py-3">
-          <h2 className="text-sm font-semibold text-text-strong">Aksi kustom</h2>
-          <p className="mt-0.5 text-xs text-text-muted">
-            Diusulkan lewat form tambah hak akses atau impor JSON. Hak akses dengan aksi yang belum disetujui berstatus menunggu dan tidak masuk JWT.
-          </p>
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-neutral-line px-4 py-3">
+          <div className="max-w-2xl">
+            <h2 className="text-sm font-semibold text-text-strong">Aksi kustom</h2>
+            <p className="mt-0.5 text-xs text-text-muted">
+              Diusulkan di sini, lewat opsi “Usulkan aksi baru” saat menambah hak akses, atau lewat impor JSON. Hak akses dengan aksi yang belum
+              disetujui berstatus menunggu dan tidak masuk JWT.
+            </p>
+          </div>
+          <button type="button" onClick={() => t.setDialog({ kind: "propose" })} className="flex min-h-10 shrink-0 items-center gap-2 rounded-full efek-tekan bg-brand-primary px-4 text-sm font-semibold text-brand-on-primary hover:bg-brand-primary-strong">
+            <Plus size={18} strokeWidth={1.8} /> Usulkan aksi
+          </button>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] border-collapse text-left">
@@ -64,8 +73,8 @@ const ActionsTab = ({ access, reference }: TabProps) => {
                     <td className="px-4 py-2 text-right">
                       {action.status === "pending" && (
                         <div className="flex justify-end gap-1">
-                          <RowAction icon={Check} tone="success" label={`Setujui ${action.code}`} hint="Setujui" onClick={() => t.setDialog({ action, decision: "approve" })} />
-                          <RowAction icon={X} tone="danger" label={`Tolak ${action.code}`} hint="Tolak" onClick={() => t.setDialog({ action, decision: "reject" })} />
+                          <RowAction icon={Check} tone="success" label={`Setujui ${action.code}`} hint="Setujui" onClick={() => t.setDialog({ kind: "review", action, decision: "approve" })} />
+                          <RowAction icon={X} tone="danger" label={`Tolak ${action.code}`} hint="Tolak" onClick={() => t.setDialog({ kind: "review", action, decision: "reject" })} />
                         </div>
                       )}
                     </td>
@@ -80,14 +89,17 @@ const ActionsTab = ({ access, reference }: TabProps) => {
         </div>
       </section>
 
-      {t.dialog && (
+      {t.dialog?.kind === "propose" && (
+        <ActionFormModal ownModule={access.ownModule} moduleOptions={moduleOptions} ctx={ctx} onClose={t.closeDialog} onSaved={t.onDone} />
+      )}
+      {t.dialog?.kind === "review" && (
         <ConfirmDialog
           title={t.dialog.decision === "approve" ? "Setujui aksi kustom" : "Tolak aksi kustom"}
           confirmLabel={t.dialog.decision === "approve" ? "Setujui" : "Tolak"}
           tone={t.dialog.decision === "approve" ? "primary" : "danger"}
-          onConfirm={() => (t.dialog ? t.review({ code: t.dialog.action.code, decision: t.dialog.decision }) : Promise.resolve())}
+          onConfirm={() => (t.dialog?.kind === "review" ? t.review({ code: t.dialog.action.code, decision: t.dialog.decision }) : Promise.resolve())}
           onClose={t.closeDialog}
-          onDone={() => t.onDone(t.dialog?.decision === "approve" ? "Aksi disetujui." : "Aksi ditolak.")}
+          onDone={() => t.onDone(t.dialog?.kind === "review" && t.dialog.decision === "approve" ? "Aksi disetujui." : "Aksi ditolak.")}
         >
           Aksi <code className="font-mono text-text-default">{t.dialog.action.code}</code> ({t.dialog.action.description}) dari modul{" "}
           {t.dialog.action.module}.{" "}

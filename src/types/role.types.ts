@@ -14,6 +14,8 @@ export interface Permission {
   code: string;
   module: string;
   description: string;
+  /** Nama singkat, mis. "Verify Vendor" (ada bila sumbernya Katalog Hak Akses). */
+  name?: string;
 }
 
 export interface CreateRoleInput {

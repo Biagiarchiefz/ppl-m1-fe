@@ -1,6 +1,5 @@
-// Aturan Kontrak Standar Penulisan Slug Hak Akses (RBAC) v1.1 — docs/kontrak-standar-fitur-hak-akses.md,
-// dengan penyesuaian MVP: domain dan aksi tidak lagi daftar tetap, melainkan didaftarkan
-// tiap modul. Fungsi di sini murni (tanpa React) dan dipakai form, impor JSON, serta data contoh.
+// Aturan Kontrak Standar Penulisan Slug Hak Akses (RBAC) v1.2 — docs/kontrak-standar-fitur-hak-akses.md:
+// domain dan aksi kustom tidak lagi daftar tetap, melainkan didaftarkan tiap modul. Fungsi di sini murni (tanpa React) dan dipakai form, impor JSON, serta data contoh.
 // Backend / Central Auth tetap penentu akhir; validasi di sini agar galat terlihat lebih awal.
 import type {
   ContractIssue,
@@ -55,7 +54,7 @@ const DOMAIN_ALIASES: Record<string, string> = { auth: "iam", tenant: "organizat
 
 // Sinonim umum → aksi standar ("Hindari sinonim", Bagian 2.5). Ditolak, bukan diajukan sebagai aksi kustom.
 const ACTION_SYNONYMS: Record<string, string> = {
-  read: "view", list: "view", show: "view", get: "view", detail: "view", see: "view",
+  read: "view", list: "view", show: "view", get: "view", detail: "view", see: "view", search: "view",
   add: "create", new: "create", insert: "create",
   remove: "delete", destroy: "delete", erase: "delete",
   modify: "edit", change: "edit",
@@ -127,6 +126,23 @@ export function domainIssues(domain: string, ctx: RegistryContext, module: strin
   return [];
 }
 
+/**
+ * Aksi terdaftar yang mirip (kemungkinan salah ketik), mis. "veiw" → "view".
+ * Ambang: jarak edit ≤ 1 untuk kata ≤ 4 huruf (selain tukar dua huruf), ≤ 2 untuk yang lebih panjang.
+ */
+export function similarActions(action: string, ctx: Pick<RegistryContext, "actions">): string[] {
+  if (action.length < 3) return [];
+  const sorted = (text: string) => [...text].sort().join("");
+  return ctx.actions
+    .filter((a) => a.status !== "rejected" && a.code !== action)
+    .filter((a) => {
+      const distance = editDistance(action, a.code);
+      const swapped = action.length === a.code.length && sorted(action) === sorted(a.code) && distance <= 2;
+      return swapped || distance <= (Math.min(action.length, a.code.length) <= 4 ? 1 : 2);
+    })
+    .map((a) => a.code);
+}
+
 /** true bila aksi boleh langsung dipakai (standar atau kustom yang sudah disetujui). */
 export const isApprovedAction = (action: string, ctx: Pick<RegistryContext, "actions">) =>
   ctx.actions.some((a) => a.code === action && a.status === "approved");
@@ -145,7 +161,24 @@ export function actionIssues(action: string, ctx: RegistryContext): ContractIssu
   const record = ctx.actions.find((a) => a.code === action);
   if (record?.status === "rejected") return [error(`Aksi "${action}" sudah ditolak super admin`)];
   if (record?.status === "pending") return [warning(`Aksi kustom "${action}" masih menunggu persetujuan; hak akses berstatus menunggu`)];
+  const similar = similarActions(action, ctx);
+  if (similar.length > 0) return [warning(`Aksi "${action}" belum ada; mirip "${similar.join('", "')}" — periksa salah ketik`)];
   return [warning(`Aksi kustom baru "${action}": akan diajukan ke super admin, hak akses berstatus menunggu`)];
+}
+
+/** Validasi usulan aksi kustom dari tab Aksi (Bagian 2.5: aksi baru wajib disetujui pengelola). */
+export function newActionIssues(code: string, ctx: Pick<RegistryContext, "actions">): ContractIssue[] {
+  const synonym = ACTION_SYNONYMS[code];
+  if (synonym) return [error(`"${code}" adalah sinonim; gunakan aksi standar "${synonym}"`)];
+  const base = codeIssues(code, "Kode aksi");
+  if (base.length > 0) return base;
+  const existing = ctx.actions.find((a) => a.code === code);
+  if (existing?.is_standard) return [error(`"${code}" sudah ada di kosakata standar`)];
+  if (existing?.status === "approved") return [error(`Aksi kustom "${code}" sudah disetujui dan bisa langsung dipakai`)];
+  if (existing?.status === "pending") return [error(`Aksi "${code}" sudah diusulkan modul ${existing.module} dan menunggu persetujuan`)];
+  if (existing?.status === "rejected") return [error(`Aksi "${code}" sudah pernah ditolak super admin`)];
+  const similar = similarActions(code, ctx);
+  return similar.length > 0 ? [warning(`Mirip aksi "${similar.join('", "')}"; pastikan bukan salah ketik atau makna yang sama`)] : [];
 }
 
 /** Validasi sintaks slug (Bagian 2.2–2.3) lalu domain & aksi terhadap registry. */

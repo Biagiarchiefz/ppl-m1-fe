@@ -17,7 +17,7 @@ export function login(email: string, password: string) {
 export async function getMe(token?: string): Promise<Me> {
   const me = await apiRequest<Me>("/me", token ? { token } : {});
   if (!USE_PERMISSION_MOCK) return { ...me, module: me.module ?? null, permissions: me.permissions ?? [] };
-  return { ...me, ...mockAccessFor(me.user_id, me.is_super_admin) };
+  return { ...me, ...mockAccessFor(me) };
 }
 
 // Token dikirim eksplisit karena sesi lokal langsung dihapus; auth: false agar

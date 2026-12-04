@@ -8,7 +8,9 @@ import type {
   PermissionDomainRecord,
   PermissionRegistrationPayload,
   PermissionRegistrationResult,
+  PermissionActionRecord,
   PermissionRegistryFilter,
+  ProposeActionInput,
   RegisteredPermission,
   RegistryReference,
   UpdateModuleInput,
@@ -67,7 +69,16 @@ export function setDomainStatus(code: string, status: DomainStatus) {
   return apiRequest<null>(`${BASE}/domains/${enc(code)}/status`, { method: "PATCH", body: { status } });
 }
 
-// ---------- Aksi kustom (khusus super admin).
+// ---------- Aksi kustom: diusulkan modul, ditinjau super admin.
+
+// Usulan eksplisit dari tab Aksi. Aksi juga bisa diusulkan lewat registrasi hak akses
+// (form "Usulkan aksi baru" atau impor JSON dengan `action_description`).
+export function proposeAction(input: ProposeActionInput) {
+  if (USE_PERMISSION_MOCK) return mock.proposeAction(input);
+  return apiRequest<PermissionActionRecord>(`${BASE}/actions`, { method: "POST", body: input });
+}
+
+// Khusus super admin.
 
 export function reviewAction(code: string, decision: "approve" | "reject") {
   if (USE_PERMISSION_MOCK) return mock.reviewAction(code, decision);
@@ -86,6 +97,18 @@ export function updateModule(code: string, input: UpdateModuleInput, adminName: 
   if (USE_PERMISSION_MOCK) return mock.updateModule(code, input, adminName);
   return apiRequest<null>(`${BASE}/modules/${enc(code)}`, { method: "PATCH", body: input });
 }
+
+// ---------- Hak akses untuk form peran.
+
+/** Hak akses berstatus disetujui (hanya ini yang boleh dipasang ke peran). */
+export function listAssignablePermissions() {
+  if (USE_PERMISSION_MOCK) return mock.assignable();
+  return apiList<RegisteredPermission>(`${BASE}/permissions`, { status: "approved", per_page: 100 }).then((r) => r.data);
+}
+
+// [MOCK] Backend M1 baru menerima kode dari katalog izin lamanya, jadi selama mode contoh
+// penetapan hak akses peran disimpan di registry tiruan (dipakai roles.service).
+export const mockRolePermissions = { get: mock.getRolePermissions, set: mock.setRolePermissions };
 
 // ---------- [MOCK /me] dipakai auth.service selama backend belum mengirim module & permissions.
 

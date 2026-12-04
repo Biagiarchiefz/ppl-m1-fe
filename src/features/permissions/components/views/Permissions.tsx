@@ -64,7 +64,7 @@ const Permissions = () => {
       <div role="tabpanel" className="mt-5">
         {tab === "permissions" && <PermissionsTab access={access} reference={reference} ctx={ctx} />}
         {tab === "domains" && <DomainsTab access={access} reference={reference} ctx={ctx} />}
-        {tab === "actions" && <ActionsTab access={access} reference={reference} />}
+        {tab === "actions" && <ActionsTab access={access} reference={reference} ctx={ctx} />}
         {tab === "modules" && <ModulesTab reference={reference} />}
       </div>
     </div>

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { anyText, requiredText } from "../../../utils/validators";
-import { actionIssues, codeIssues, domainIssues, firstError, isNewAction, newDomainIssues, SEGMENT_PATTERN } from "../contract";
-import type { DomainForm, ModuleForm, PermissionForm, RegistryContext } from "../../../types";
+import { actionIssues, codeIssues, domainIssues, firstError, isNewAction, newActionIssues, newDomainIssues, SEGMENT_PATTERN } from "../contract";
+import type { ActionForm, DomainForm, ModuleForm, PermissionForm, RegistryContext } from "../../../types";
 
 export const buildSlug = (form: Pick<PermissionForm, "domain" | "entity" | "action">) =>
   `${form.domain || "domain"}.${form.entity || "entitas"}.${form.action || "aksi"}`;
@@ -20,6 +20,7 @@ export const permissionSchema = (isEdit: boolean, ctx: RegistryContext) =>
             .refine((v) => !v.includes("_"), { error: "Gunakan tanda hubung (-), bukan underscore", abort: true })
             .refine((v) => SEGMENT_PATTERN.test(v), { error: "Hanya huruf kecil, angka, dan tanda hubung (-)" }),
       action: isEdit ? anyText() : requiredText("Isi aksi"),
+      proposeAction: z.boolean(),
       actionDescription: z.string(),
       name: requiredText(),
       description: requiredText(),
@@ -29,7 +30,11 @@ export const permissionSchema = (isEdit: boolean, ctx: RegistryContext) =>
       const add = (path: keyof PermissionForm, message?: string) => message && ctx2.addIssue({ code: "custom", path: [path], message });
       if (form.domain) add("domain", firstError(domainIssues(form.domain, ctx, form.module)));
       if (form.action) add("action", firstError(actionIssues(form.action, ctx)));
-      if (isNewAction(form.action, ctx) && form.actionDescription.trim() === "") add("actionDescription", "Jelaskan arti aksi kustom ini untuk super admin");
+      if (isNewAction(form.action, ctx)) {
+        // Aksi di luar daftar hanya diterima bila dipilih lewat opsi "Usulkan aksi baru".
+        if (!form.proposeAction) add("action", "Pilih aksi dari daftar, atau pilih “Usulkan aksi baru” bila memang belum ada");
+        else if (form.actionDescription.trim() === "") add("actionDescription", "Jelaskan arti aksi kustom ini untuk super admin");
+      }
       if (form.domain && form.entity && form.action && ctx.existingSlugs.has(buildSlug(form))) add("entity", "Slug ini sudah terdaftar; gunakan hak akses yang ada");
     }) satisfies z.ZodType<PermissionForm, PermissionForm>;
 
@@ -43,6 +48,16 @@ export const domainSchema = (ctx: Pick<RegistryContext, "domains">) =>
     name: requiredText(),
     description: z.string(),
   }) satisfies z.ZodType<DomainForm, DomainForm>;
+
+export const actionSchema = (ctx: Pick<RegistryContext, "actions">) =>
+  z.object({
+    module: requiredText("Pilih modul pengusul"),
+    code: z.string().superRefine((code, c) => {
+      const message = firstError(newActionIssues(code, ctx));
+      if (message) c.addIssue({ code: "custom", message });
+    }),
+    description: requiredText(),
+  }) satisfies z.ZodType<ActionForm, ActionForm>;
 
 export const moduleSchema = (isEdit: boolean, existingCodes: string[]) =>
   z.object({

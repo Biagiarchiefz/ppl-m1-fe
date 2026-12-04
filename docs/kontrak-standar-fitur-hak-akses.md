@@ -1,636 +1,691 @@
-**ARAYA BUSINESS HUB PLATFORM  |  STANDAR TEKNIS RBAC ARAYA BUSINESS HUB PLATFORM** 
+**ARAYA BUSINESS HUB PLATFORM | STANDAR TEKNIS RBAC**
 
-# **Kontrak Standar Penulisan Slug Hak Akses (RBAC) Antar Modul** 
+# Kontrak Standar Penulisan Slug Hak Akses (RBAC) Antar Modul
 
-##### **API / RBAC TECHNICAL STANDARD** 
+##### API / RBAC TECHNICAL STANDARD
 
-|**Atribut Dokumen**|**Keterangan**|
+| Atribut Dokumen | Keterangan |
 |---|---|
-|Nama Dokumen|Kontrak Standar Penulisan SlugHak Akses(RBAC)Antar Modul|
-|Platform|Araya Business Hub Platform|
-|Versi|1.1|
-|Status|Standar Teknis Wajib|
-|Audiens|Seluruh Tim PengembangModul|
-|Komponen Integrasi|Central Auth/Admin Service|
-|Bahasa|Bahasa Indonesia|
+| Nama Dokumen | Kontrak Standar Penulisan Slug Hak Akses (RBAC) Antar Modul |
+| Platform | Araya Business Hub Platform |
+| Versi | **1.2** (menggantikan 1.1) |
+| Status | Standar Teknis Wajib |
+| Audiens | Seluruh Tim Pengembang Modul |
+| Komponen Integrasi | Central Auth/Admin Service (Modul M1) |
+| Bahasa | Bahasa Indonesia |
 
+> **Ringkasan perubahan v1.2.** Domain bisnis tidak lagi berupa daftar tetap. Setiap modul **mendaftarkan sendiri** domain, aksi kustom, dan hak aksesnya lewat **Katalog Hak Akses** di M1, dengan pengawasan super admin. Daftar lengkap perubahan ada di [Bagian 9](#9-riwayat-perubahan).
 
+---
 
-###### **DOKUMEN STANDAR TEKNIS INTERNAL** 
+## Daftar isi
 
-Dokumen Standar Teknis Internal  •  Versi 1.1 
+1. [Tujuan dan ruang lingkup](#1-tujuan-dan-ruang-lingkup)
+2. [Format dan aturan penulisan slug](#2-format-dan-aturan-penulisan-slug)
+3. [Domain bisnis](#3-domain-bisnis)
+4. [Peran dan alur registrasi mandiri](#4-peran-dan-alur-registrasi-mandiri)
+5. [Format JSON dan ketentuan validasi registrasi](#5-format-json-dan-ketentuan-validasi-registrasi)
+6. [Checklist sebelum mendaftarkan](#6-checklist-sebelum-mendaftarkan)
+7. [Integrasi lintas modul (kontrak JWT)](#7-integrasi-lintas-modul-kontrak-jwt)
+8. [Ketentuan penutup dan kepatuhan](#8-ketentuan-penutup-dan-kepatuhan)
+9. [Riwayat perubahan](#9-riwayat-perubahan)
 
-**ARAYA BUSINESS HUB PLATFORM  |  STANDAR TEKNIS RBAC** 
+---
 
-## **1. Tujuan & Ruang Lingkup Kontrak API/RBAC** 
+## 1. Tujuan dan ruang lingkup
 
-#### **1.1 Tujuan** 
+### 1.1 Tujuan
 
-Dokumen ini menetapkan standar penamaan permission slug yang wajib diterapkan oleh seluruh tim pengembang modul di lingkungan Araya Business Hub Platform. Standar ini memastikan seluruh hak akses yang didaftarkan ke Central Auth/Admin Service memiliki format, struktur, dan kosakata yang konsisten. 
+Dokumen ini menetapkan standar penamaan, pendaftaran, dan pemeriksaan **permission slug** yang wajib diikuti seluruh tim pengembang modul di Araya Business Hub Platform. Tujuannya:
 
-- Mencegah konflik penamaan permission antar modul yang memiliki entitas atau aksi serupa. 
+- Mencegah konflik penamaan hak akses antar modul yang memiliki entitas atau aksi serupa.
+- Menyeragamkan struktur hak akses agar dapat dikenali dan dikelola oleh Central Auth/Admin Service (M1).
+- Memungkinkan setiap modul **mendaftarkan hak aksesnya sendiri** tanpa harus menunggu M1 mengetahui fitur modul tersebut.
+- Mempermudah integrasi antar layanan melalui identifikasi hak akses berdasarkan domain bisnis.
+- Mendukung penambahan modul dan fitur baru tanpa mengubah kontrak.
+- Mempermudah pengelolaan Role-Based Access Control (RBAC): pemberian, pencabutan, dan evaluasi hak akses pengguna.
 
-- Menyeragamkan struktur hak akses agar dapat dikenali dan dikelola oleh Central Auth/Admin Service. 
+### 1.2 Ruang lingkup
 
-- Mempermudah integrasi antar layanan melalui identifikasi permission berdasarkan domain bisnis. 
+Ketentuan ini berlaku untuk:
 
-- Mendukung skalabilitas platform ketika terdapat penambahan modul atau pengembangan fitur baru. 
+- Seluruh modul internal maupun eksternal yang terintegrasi dengan Araya Business Hub Platform.
+- Seluruh domain bisnis, aksi kustom, dan hak akses baru yang didaftarkan ke Central Auth/Admin Service.
+- Hak akses untuk autentikasi, otorisasi, pengelolaan data, transaksi, dan operasional bisnis.
+- Registrasi melalui **Katalog Hak Akses** di M1 (form maupun impor JSON) dan melalui API.
 
-- Mempermudah pengelolaan Role-Based Access Control (RBAC), termasuk pemberian, pencabutan, dan evaluasi hak akses pengguna. 
+### 1.3 Prinsip dasar
 
-#### **1.2 Ruang Lingkup** 
+1. **Domain bisnis, bukan identitas teknis.** Segmen pertama slug adalah fungsi bisnis (`partner`), bukan kode modul (`m3`), nama repositori, atau nama layanan. Contoh benar: `partner.vendor.verify`. Contoh salah: `m3.vendor.verify`, `partner-service.vendor.verify`.
+2. **Satu slug, satu makna** di seluruh platform. Slug adalah identitas global dan tidak dapat diubah setelah terdaftar.
+3. **Kepemilikan jelas.** Setiap domain dimiliki tepat satu modul. Hanya modul pemilik yang boleh mendaftarkan hak akses di domain tersebut.
+4. **Daftar sendiri, diawasi terpusat.** Modul mendaftarkan kebutuhannya sendiri; super admin M1 mengawasi, menyetujui aksi kustom, dan dapat menangguhkan domain yang melanggar.
+5. Hak akses yang tidak memenuhi kontrak ini **tidak boleh** didaftarkan atau dipakai sebagai dasar pengecekan akses.
 
-Ketentuan dalam dokumen ini berlaku untuk: 
+---
 
-- Seluruh modul internal maupun eksternal yang terintegrasi dengan Araya Business Hub Platform. 
+## 2. Format dan aturan penulisan slug
 
-- Seluruh permission baru yang akan didaftarkan ke Central Auth/Admin Service. 
+### 2.1 Format utama
 
-- Permission untuk autentikasi, otorisasi, pengelolaan data, transaksi, dan operasional bisnis. 
+Setiap hak akses wajib memakai **tiga segmen** yang dipisahkan titik:
 
-- Registrasi permission melalui API maupun mekanisme import data JSON. 
+```
+domain.entitas.aksi
+```
 
-#### **1.3 Prinsip Dasar Penamaan** 
-
-Seluruh permission wajib menggunakan domain bisnis sebagai identitas utama, bukan kode atau identitas teknis modul. Contoh yang benar: partner.vendor.verify. Contoh yang salah: m3.vendor.verify. 
-
-Penggunaan domain bisnis memastikan permission tetap relevan meskipun implementasi teknis, struktur aplikasi, atau pembagian modul mengalami perubahan. Permission yang tidak memenuhi kontrak ini tidak boleh diajukan untuk registrasi. 
-
-## **2. Spesifikasi Format & Aturan Penulisan Slug** 
-
-#### **2.1 Format Utama** 
-
-Setiap permission wajib menggunakan format tiga segmen (three-segment dot notation): 
-
-<mark>domain.entitas.aksi</mark> 
-
-|**Segmen**|**Nama**|**Definisi**|
-|---|---|---|
-|1|domain_bisnis|Identitas domain bisnispemilikpermission.|
-|2|entitas|Objek atau sumber dayayangdiakses.|
-|3|aksi|Operasi yang diperbolehkan terhadap<br>entitas.|
-
-
-
-###### Contoh: 
-
-partner.vendor.verify partner = domain bisnis vendor  = entitas verify  = aksi 
-
-#### **2.2 Aturan Penulisan Karakter** 
-
-|**Aturan**|**Ketentuan**|**Contoh**|
-|---|---|---|
-|Huruf|Wajib lowercase.|partner|
-|Pemisah segmen|Menggunakan titik(.).|partner.vendor.verify|
-|Pemisah kata|Menggunakan tanda hubung (-).|service-request|
-|Spasi|Tidak diperbolehkan.|service request(salah)|
-
-
-
-Dokumen Standar Teknis Internal  •  Versi 1.1 
-
-**ARAYA BUSINESS HUB PLATFORM  |  STANDAR TEKNIS RBAC** 
-
-|Underscore|Tidak diperbolehkan.|service_request(salah)|
-|---|---|---|
-|Huruf kapital|Tidak diperbolehkan.|Partner(salah)|
-|Karakter khusus|Tidak diperbolehkan selain titik dan tanda<br>hubung.|vendor@verify (salah)|
-|Jumlah segmen|Tepat tiga segmen.|domain.entitas.aksi|
-
-
-
-Angka diperbolehkan apabila diperlukan sebagai bagian dari nama segmen, selama tetap memenuhi regex validasi. 
-
-#### **2.3 Regex Validasi Sistem** 
-
-Central Auth/Admin Service wajib menggunakan pola regex berikut untuk validasi sintaks: 
-
-<mark>^[a-z0-9-]+\.[a-z0-9-]+\.[a-z0-9-]+$</mark> 
-
-|**Komponen**|**Fungsi**|
-|---|---|
-|^|Awal string.|
-|[a-z0-9-]+|Segmenpertama.|
-|\.|Pemisah titik.|
-|[a-z0-9-]+|Segmen kedua.|
-|\.|Pemisah titik.|
-|[a-z0-9-]+|Segmen ketiga.|
-|$|Akhir string.|
-
-
-
-Catatan: Regex memvalidasi struktur dan karakter slug, tetapi tidak memvalidasi makna bisnis domain, entitas, dan aksi. Validasi semantik tetap wajib dilakukan. 
-
-#### **2.4 Contoh Hasil Validasi** 
-
-|**Permission Slug**|**Status**|**Keterangan**|
-|---|---|---|
-|iam.user.view|VALID|Format sesuai.|
-|organization.profile.edit|VALID|Format sesuai.|
-|partner.vendor.verify|VALID|Format sesuai.|
-|billing.invoice.create|VALID|Format sesuai.|
-|storefront.catalog.view|VALID|Format sesuai.|
-|M1.user.view|INVALID|Mengandunghuruf kapital.|
-|partner.vendor_list.view|INVALID|Mengandungunderscore.|
-|partner.vendor.view.detail|INVALID|Memiliki empat segmen.|
-|partner vendor view|INVALID|Mengandungspasi.|
-
-
-
-#### **2.5 Standar Kosakata Aksi (Action Vocabulary)** 
-
-Seluruh tim wajib menggunakan kosakata aksi Bahasa Inggris yang distandardisasi berikut: 
-
-|**Action**|**Definisi / Penggunaan**|
-|---|---|
-|view|Melihat atau membaca data.|
-|create|Membuat data atau entitas baru.|
-|edit|Mengubah datayangsudah ada.|
-|delete|Menghapus data.|
-|manage|Mengelola keseluruhan operasi suatu entitas.|
-|verify|Melakukan verifikasi data atau status.|
-|suspend|Menangguhkan akses atau aktivitas.|
-|activate|Mengaktifkan akun,layanan,atau entitas.|
-|deactivate|Menonaktifkan akun,layanan,atau entitas.|
-|approve|Memberikanpersetujuan.|
-|reject|Menolakpermintaan ataupengajuan.|
-|submit|Mengirimkan data ataupengajuan.|
-|update|Memperbarui informasi atau status.|
-|export|Mengekspor data.|
-|import|Mengimpor data.|
-|pay|Melakukanpembayaran.|
-|checkout|Melakukanproses checkout.|
-|cancel|Membatalkan transaksi ataupermintaan.|
-|assign|Menetapkan atau memberikanpenugasan.|
-|revoke|Mencabut akses,hak,ataupenugasan.|
-
-
-
-Dokumen Standar Teknis Internal  •  Versi 1.1 
-
-**ARAYA BUSINESS HUB PLATFORM  |  STANDAR TEKNIS RBAC** 
-
-|restore|Memulihkan data atau entitas.|
-|---|---|
-|download|Mengunduh berkas atau dokumen.|
-|upload|Mengunggah berkas atau dokumen.|
-|publish|Mempublikasikan konten atau layanan.|
-|archive|Mengarsipkan data.|
-
-
-
-- Gunakan satu kata kerja standar untuk satu permission. 
-
-- Hindari sinonim yang memiliki makna sama. 
-
-- Jangan membuat kosakata aksi baru tanpa persetujuan pengelola Central Admin. 
-
-- Gunakan edit untuk perubahan data umum; gunakan update jika operasi pembaruan dibedakan secara bisnis. 
-
-- Gunakan manage hanya untuk kewenangan pengelolaan yang lebih luas. 
-
-- Gunakan aksi spesifik seperti approve, verify, atau suspend untuk proses bisnis dengan konsekuensi otorisasi berbeda. 
-
-## **3. Tabel Referensi Domain Bisnis & Contoh Konkret** 
-
-Domain bisnis ditentukan berdasarkan fungsi bisnis permission, bukan berdasarkan nama modul atau struktur repository. 
-
-|**Domain Kanonis**|**Alias Diperbolehkan**|**Cakupan Fungsi**|
-|---|---|---|
-|iam|auth|Identity & Access Management:<br>autentikasi,akun,role,audit log.|
-|organization|tenant|Manajemen organisasi, profil, dan unit<br>usaha.|
-|partner|-|Kemitraan, pendaftaran, dan verifikasi<br>vendor.|
-|billing|finance|Penagihan, quotation, invoice,<br>pembayaran,dan order.|
-|storefront|catalog|Etalase publik, pencarian katalog,<br>permintaan layanan,dan keranjang.|
-
-
-
-Ketentuan alias: alias merupakan alternatif yang diperbolehkan, bukan domain tambahan yang wajib dibuat. Untuk konsistensi, pilih satu nama domain utama dan gunakan secara konsisten. Domain kanonis yang direkomendasikan adalah iam, organization, partner, billing, dan storefront. 
-
-#### **3.1 Domain IAM — iam** 
-
-Untuk identitas pengguna, autentikasi, pengelolaan akun, role, dan audit log. 
-
-|**Entitas**|**Contoh Permission**|
-|---|---|
-|user|iam.user.view|
-|user|iam.user.create|
-|user|iam.user.edit|
-|user|iam.user.delete|
-|role|iam.role.view|
-|role|iam.role.create|
-|role|iam.role.assign|
-|permission|iam.permission.manage|
-|audit-log|iam.audit-log.view|
-|session|iam.session.revoke|
-
-
-
-|**BENAR**|**SALAH**|
-|---|---|
-|iam.user.view|m1.user.view|
-|iam.role.assign|iam.role_assignment.create|
-|iam.audit-log.view|iam.audit_log.view|
-
-
-
-#### **3.2 Domain Organization — organization** 
-
-Untuk manajemen organisasi, profil perusahaan, tenant, dan unit usaha. 
-
-|**Entitas**<br>**Contoh Permission**|
-|---|
-
-
-
-Dokumen Standar Teknis Internal  •  Versi 1.1 
-
-###### **ARAYA BUSINESS HUB PLATFORM  |  STANDAR TEKNIS RBAC** 
-
-|organization|organization.organization.view|
-|---|---|
-|organization|organization.organization.edit|
-|profile|organization.profile.view|
-|profile|organization.profile.edit|
-|business-unit|organization.business-unit.create|
-|business-unit|organization.business-unit.delete|
-|member|organization.member.assign|
-|member|organization.member.revoke|
-
-
-
-|**BENAR**|**SALAH**|
-|---|---|
-|organization.profile.view|m2.profile.view|
-|organization.business-unit.create|organization.business_unit.create|
-|organization.member.assign|organization.member.assign-access|
-
-
-
-#### **3.3 Domain Partner — partner** 
-
-Untuk kemitraan, pendaftaran vendor, verifikasi mitra, dan status kemitraan. 
-
-|**Entitas**|**Contoh Permission**|
-|---|---|
-|vendor|partner.vendor.view|
-|vendor|partner.vendor.create|
-|vendor|partner.vendor.verify|
-|vendor|partner.vendor.approve|
-|vendor|partner.vendor.reject|
-|vendor|partner.vendor.suspend|
-|registration|partner.registration.submit|
-|registration|partner.registration.approve|
-|partnership|partner.partnership.manage|
-
-
-
-|**BENAR**|**SALAH**|
-|---|---|
-|partner.vendor.verify|m3.vendor.verify|
-|partner.registration.submit|partner.registration_submit|
-|partner.partnership.manage|partner.manage.partnership|
-
-
-
-#### **3.4 Domain Billing — billing** 
-
-Untuk keuangan, quotation, invoice, pembayaran, dan order. 
-
-|**Entitas**|**Contoh Permission**|
-|---|---|
-|quotation|billing.quotation.view|
-|quotation|billing.quotation.create|
-|quotation|billing.quotation.approve|
-|invoice|billing.invoice.view|
-|invoice|billing.invoice.create|
-|invoice|billing.invoice.export|
-|payment|billing.payment.view|
-|payment|billing.payment.pay|
-|payment|billing.payment.verify|
-|order|billing.order.view|
-|order|billing.order.cancel|
-
-
-
-|**BENAR**|**SALAH**|
-|---|---|
-|billing.invoice.create|m4.invoice.create|
-|billing.payment.pay|billing.payment.pay-now|
-|billing.quotation.approve|billing.quotation_approve|
-
-
-
-#### **3.5 Domain Storefront — storefront** 
-
-Untuk etalase publik, katalog layanan, pencarian produk, permintaan layanan, dan keranjang. 
-
-|**Entitas**<br>**Contoh Permission**|
-|---|
-|catalog<br>storefront.catalog.view|
-
-
-
-Dokumen Standar Teknis Internal  •  Versi 1.1 
-
-**ARAYA BUSINESS HUB PLATFORM  |  STANDAR TEKNIS RBAC** 
-
-|catalog|storefront.catalog.search|
-|---|---|
-|product|storefront.product.view|
-|product|storefront.product.create|
-|service-request|storefront.service-request.create|
-|service-request|storefront.service-request.view|
-|cart|storefront.cart.view|
-|cart|storefront.cart.create|
-|cart|storefront.cart.delete|
-|checkout|storefront.checkout.checkout|
-
-
-
-|**BENAR**|**SALAH**|
-|---|---|
-|storefront.catalog.view|m5.catalog.view|
-|storefront.service-request.create|storefront.service_request.create|
-|storefront.cart.delete|storefront.cart.remove|
-
-
-
-Catatan: Contoh merupakan referensi pola penamaan. Penggunaan permission harus disesuaikan dengan kebutuhan dan operasi bisnis yang benar-benar tersedia pada masing-masing modul. 
-
-## **4. Panduan & Format JSON Registrasi Mandiri** 
-
-#### **4.1 Ketentuan Registrasi** 
-
-Setiap tim pengembang modul bertanggung jawab menyiapkan daftar permission sebelum integrasi dengan Central Auth/Admin Service. Registrasi dapat dilakukan melalui API, import file JSON, atau mekanisme integrasi lain yang disepakati bersama pengelola Central Auth/Admin Service. 
-
-|**Field**|**Tipe Data**|**Wajib**|**Keterangan**|
+| Segmen | Nama | Definisi | Contoh |
 |---|---|---|---|
-|slug|String|Ya|Permission slugsesuai kontrak.|
-|name|String|Ya|Nama permission yang mudah<br>dibaca.|
-|description|String|Ya|Penjelasan fungsipermission.|
-|domain|String|Ya|Domain bisnis pemilik<br>permission.|
-|module|String|Ya|Identitas modul pengaju<br>(tingkatpayload).|
-|version|String|Ya|Versi kontrak payload (tingkat<br>payload).|
+| 1 | domain | Domain bisnis pemilik hak akses (terdaftar di registry, [Bagian 3](#3-domain-bisnis)). | `partner` |
+| 2 | entitas | Objek atau sumber daya yang diakses. | `vendor` |
+| 3 | aksi | Operasi yang diperbolehkan ([Bagian 2.5](#25-kosakata-aksi)). | `verify` |
 
+### 2.2 Aturan penulisan karakter
 
-
-#### **4.2 Contoh Format JSON Registrasi** 
-
-{ "version": "1.0", "module": "partner-management", "permissions": [ { "slug": "partner.vendor.view", "name": "View Vendor", "description": "Melihat daftar dan detail data vendor", "domain": "partner" }, { "slug": "partner.vendor.create", "name": "Create Vendor", "description": "Membuat data vendor baru", "domain": "partner" }, { "slug": "partner.vendor.verify", 
-
-Dokumen Standar Teknis Internal  •  Versi 1.1 
-
-**ARAYA BUSINESS HUB PLATFORM  |  STANDAR TEKNIS RBAC** 
-
-"name": "Verify Vendor", "description": "Melakukan verifikasi data vendor", "domain": "partner" }, { "slug": "partner.vendor.approve", "name": "Approve Vendor", "description": "Memberikan persetujuan terhadap pendaftaran vendor", "domain": "partner" }, { "slug": "partner.vendor.suspend", "name": "Suspend Vendor", "description": "Menangguhkan status kemitraan vendor", "domain": "partner" } ] } 
-
-Payload tersebut merupakan format kontrak usulan untuk standardisasi registrasi. Nama endpoint, autentikasi API, respons, dan mekanisme import ditentukan oleh implementasi Central Auth/Admin Service. 
-
-#### **4.3 Registrasi dari Berbagai Domain** 
-
-{ "version": "1.0", "module": "business-operations", "permissions": [ { "slug": "organization.profile.view", "name": "View Organization Profile", "description": "Melihat profil organisasi", "domain": "organization" }, { "slug": "billing.invoice.view", "name": "View Invoice", "description": "Melihat informasi invoice", "domain": "billing" }, { "slug": "partner.vendor.verify", "name": "Verify Vendor", "description": "Memverifikasi data vendor", "domain": "partner" } ] } 
-
-#### **4.4 Ketentuan Validasi Registrasi** 
-
-|**No.**|**Validasi**|**Kriteria**|
+| Aturan | Ketentuan | Contoh salah |
 |---|---|---|
-|1|Format slug|Sesuai regexyangditetapkan.|
-|2|Jumlah segmen|Tepat tiga segmen.|
-|3|Domain|Terdaftar dalam domain bisnis yang<br>diperbolehkan.|
-|4|Konsistensi domain|Field domain sama dengan segmen<br>pertama slug.|
+| Huruf | Wajib huruf kecil (lowercase). | `Partner.vendor.view` |
+| Pemisah segmen | Titik (`.`). | `partner/vendor/view` |
+| Pemisah kata | Tanda hubung (`-`). | `service_request`, `service request` |
+| Karakter lain | Hanya huruf kecil, angka, titik, dan tanda hubung. | `vendor@verify` |
+| Jumlah segmen | Tepat tiga. | `partner.vendor.view.detail` |
+| Tanda hubung | **Disarankan** tidak di awal/akhir segmen dan tidak berurutan. | `partner.-vendor.view`, `audit--log` |
 
+Angka diperbolehkan bila memang bagian dari nama, selama lolos regex.
 
+### 2.3 Regex validasi
 
-Dokumen Standar Teknis Internal  •  Versi 1.1 
+Sintaks slug divalidasi dengan regex berikut (tidak berubah dari v1.1):
 
-**ARAYA BUSINESS HUB PLATFORM  |  STANDAR TEKNIS RBAC** 
+```
+^[a-z0-9-]+\.[a-z0-9-]+\.[a-z0-9-]+$
+```
 
-|5|Action vocabulary|Menggunakan kata kerja standar.|
+**Kode domain, kode aksi kustom, dan kode modul** memakai aturan yang lebih ketat (baru di v1.2), maksimal **30 karakter**:
+
+```
+^[a-z0-9]+(-[a-z0-9]+)*$
+```
+
+Regex hanya memeriksa bentuk. Makna bisnis (domain terdaftar dan milik modul pengaju, aksi termasuk kosakata) tetap diperiksa oleh registry ([Bagian 5.3](#53-ketentuan-validasi-registrasi)).
+
+### 2.4 Contoh hasil validasi
+
+| Slug | Status | Keterangan |
 |---|---|---|
-|6|Metadata|Seluruh field wajib tersedia.|
-|7|Duplikasi|Slug belum terdaftar atau tidak<br>bertentangan dengan data existing.|
-|8|Entitas|Nama entitas sesuai konteks bisnis.|
-|9|Kewenangan|Modul pengaju memiliki kewenangan atas<br>permission tersebut.|
+| `iam.user.view` | VALID | Format sesuai. |
+| `organization.business-unit.create` | VALID | Pemisah kata memakai tanda hubung. |
+| `partner.vendor.verify` | VALID | Format sesuai. |
+| `billing.invoice.create` | VALID | Format sesuai. |
+| `storefront.catalog.view` | VALID | Format sesuai. |
+| `M1.user.view` | INVALID | Huruf kapital dan memakai kode modul. |
+| `partner.vendor_list.view` | INVALID | Mengandung underscore. |
+| `partner.vendor.view.detail` | INVALID | Empat segmen. |
+| `partner vendor view` | INVALID | Mengandung spasi. |
+| `partner.vendor.remove` | INVALID | `remove` adalah sinonim; gunakan `delete`. |
+| `logistics.shipment.view` | VALID bersyarat | Hanya bila domain `logistics` terdaftar dan dimiliki modul pengaju. |
 
+### 2.5 Kosakata aksi
 
+#### 2.5.1 Aksi standar
 
-#### **4.5 Ketentuan Penanganan Duplikasi** 
+Ke-25 aksi berikut **langsung boleh dipakai** semua modul:
 
-1. Central Auth/Admin Service harus memperlakukan permission slug sebagai identitas unik secara global. 
-
-2. Modul berbeda tidak boleh mendaftarkan slug yang sama untuk fungsi yang berbeda. 
-
-3. Jika permission yang dibutuhkan sudah tersedia, gunakan permission existing apabila makna dan cakupan otorisasinya sesuai. 
-
-4. Jika dibutuhkan permission baru, ajukan slug baru sesuai kontrak. 
-
-5. Permission yang telah digunakan oleh role tidak boleh diubah atau dihapus sembarangan karena dapat memengaruhi konfigurasi otorisasi yang berjalan. 
-
-## **5. Checklist Validasi Sebelum Submit** 
-
-#### **5.1 Checklist Teknis** 
-
-- ☐ Seluruh permission menggunakan format tiga segmen domain.entitas.aksi. 
-
-- ☐ Domain menggunakan nama domain bisnis production, bukan kode modul seperti m1, m2, atau m3. 
-
-- ☐ Seluruh karakter menggunakan huruf kecil (lowercase). 
-
-- ☐ Pemisah antarsegmen menggunakan titik (.). 
-
-- ☐ Pemisah kata dalam segmen menggunakan tanda hubung (-). 
-
-- ☐ Tidak terdapat spasi, underscore, atau karakter khusus lainnya. 
-
-- ☐ Seluruh permission lolos regex validasi. 
-
-- ☐ Domain termasuk dalam daftar domain resmi. 
-
-- ☐ Action menggunakan kosakata standar yang disepakati. 
-
-- ☐ Nama entitas merepresentasikan objek bisnis yang benar. 
-
-- ☐ Tidak terdapat permission duplikat dalam payload. 
-
-- ☐ Nilai domain pada JSON sesuai dengan segmen pertama slug. 
-
-- ☐ Seluruh metadata wajib telah diisi. 
-
-- ☐ Permission belum tersedia dengan makna dan cakupan yang sama di Central Admin. 
-
-#### **5.2 Checklist Administratif** 
-
-- ☐ Nama modul pengaju telah dicantumkan. 
-
-- ☐ Domain bisnis pemilik permission telah ditentukan. 
-
-- ☐ Deskripsi fungsi setiap permission telah disediakan. 
-
-- ☐ Daftar permission telah diperiksa secara internal oleh tim pengembang terkait. 
-
-- ☐ Payload JSON telah mengikuti format registrasi. 
-
-- ☐ Daftar permission siap diserahkan kepada pengelola Central Auth/Admin Service. 
-
-#### **5.3 Kriteria Penerimaan Registrasi** 
-
-|**Kriteria**|**Hasilyang Diharapkan**|
+| Aksi | Definisi |
 |---|---|
-|Format slug|Sesuai kontrak.|
-|Domain bisnis|Valid dan sesuai fungsi.|
-|Entitas|Jelas dan relevan.|
-|Action|Menggunakan kosakata standar.|
-|Metadata|Lengkap.|
-|Duplikasi|Tidak menimbulkan konflik.|
-|Payload JSON|Valid dan dapat diproses.|
+| `view` | Melihat atau membaca data (termasuk mencari dan memfilter). |
+| `create` | Membuat data atau entitas baru. |
+| `edit` | Mengubah data yang sudah ada. |
+| `delete` | Menghapus data. |
+| `manage` | Mengelola keseluruhan operasi suatu entitas (lihat 2.5.3). |
+| `verify` | Melakukan verifikasi data atau status. |
+| `suspend` | Menangguhkan akses atau aktivitas. |
+| `activate` | Mengaktifkan akun, layanan, atau entitas. |
+| `deactivate` | Menonaktifkan akun, layanan, atau entitas. |
+| `approve` | Memberikan persetujuan. |
+| `reject` | Menolak permintaan atau pengajuan. |
+| `submit` | Mengirimkan data atau pengajuan. |
+| `update` | Memperbarui informasi atau status (lihat 2.5.3). |
+| `export` | Mengekspor data. |
+| `import` | Mengimpor data. |
+| `pay` | Melakukan pembayaran. |
+| `checkout` | Melakukan proses checkout. |
+| `cancel` | Membatalkan transaksi atau permintaan. |
+| `assign` | Menetapkan atau memberikan penugasan. |
+| `revoke` | Mencabut akses, hak, atau penugasan. |
+| `restore` | Memulihkan data atau entitas. |
+| `download` | Mengunduh berkas atau dokumen. |
+| `upload` | Mengunggah berkas atau dokumen. |
+| `publish` | Mempublikasikan konten atau layanan. |
+| `archive` | Mengarsipkan data. |
 
+#### 2.5.2 Sinonim yang dilarang
 
+Kata berikut **selalu ditolak**, karena sudah ada aksi standar dengan makna yang sama:
 
-Dokumen Standar Teknis Internal  •  Versi 1.1 
+| Sinonim | Gunakan |
+|---|---|
+| `read`, `list`, `show`, `get`, `detail`, `see`, `search` | `view` |
+| `add`, `new`, `insert` | `create` |
+| `remove`, `destroy`, `erase` | `delete` |
+| `modify`, `change` | `edit` |
+| `accept` | `approve` |
+| `decline`, `deny` | `reject` |
+| `send` | `submit` |
+| `enable` / `disable` | `activate` / `deactivate` |
+| `grant` / `unassign` | `assign` / `revoke` |
 
-**ARAYA BUSINESS HUB PLATFORM  |  STANDAR TEKNIS RBAC** 
+#### 2.5.3 Aturan pemakaian
 
-Apabila ditemukan ketidaksesuaian, tim Central Admin berhak mengembalikan pengajuan kepada tim pengembang untuk diperbaiki sebelum proses registrasi dilanjutkan. 
+- Gunakan **satu kata kerja** per hak akses; satu aksi untuk satu makna.
+- **`edit` vs `update`:** gunakan `edit` untuk perubahan data umum oleh pengguna. Gunakan `update` hanya untuk pembaruan status/informasi yang dibedakan secara bisnis dari `edit`, misalnya `billing.order.update` untuk memperbarui status order. Satu entitas sebaiknya tidak memakai keduanya untuk hal yang sama.
+- **`manage` adalah hak akses tersendiri, bukan gabungan.** Karena pencocokan memakai *exact match* ([Bagian 7.2](#72-struktur-payload-jwt)), memiliki `partner.partnership.manage` **tidak** otomatis memberi `partner.partnership.view`. Kalau sebuah fitur butuh keduanya, daftarkan dan berikan keduanya.
+- Gunakan aksi spesifik (`approve`, `verify`, `suspend`) untuk proses bisnis yang konsekuensi otorisasinya berbeda.
 
-## **6. Standar Integrasi Lintas Website, Repositori, & Framework (MultiService JWT Contract)** 
+#### 2.5.4 Aksi kustom (baru di v1.2)
 
-Modul pada Araya Business Hub Platform dapat dikembangkan pada repositori, framework, bahasa pemrograman, domain, dan server yang berbeda. Bagian ini menetapkan kontrak teknis wajib agar permission slug pada Bagian 2 sampai Bagian 4 dapat diverifikasi secara konsisten oleh seluruh modul melalui JSON Web Token (JWT) yang diterbitkan Central Auth/Admin Service. 
+Bila tidak ada aksi standar yang setara, modul boleh **mengusulkan aksi kustom**, misalnya `dispatch` untuk memberangkatkan pengiriman.
 
-#### **6.1 Sifat Agnostik (Framework & Language Agnostic)** 
+- Diusulkan lewat tab **Aksi → Usulkan aksi**, lewat opsi **"Usulkan aksi baru"** saat menambah hak akses, atau lewat impor JSON dengan field `action_description`.
+- Wajib menyertakan **arti aksi** untuk ditinjau super admin.
+- Selama belum disetujui, aksi berstatus **menunggu**, dan hak akses yang memakainya juga **menunggu** (belum bisa dipasang ke peran dan tidak masuk JWT).
+- **Disetujui:** aksi bisa dipakai semua modul, dan hak akses yang menunggu ikut disetujui.
+- **Ditolak:** hak akses yang memakainya ikut ditolak, dan kode aksi itu tidak dapat diusulkan ulang.
+- Usulan ditolak otomatis bila berupa sinonim (2.5.2), sudah ada (standar maupun kustom), atau tidak memenuhi pola kode (2.3).
 
-Permission slug merupakan plain string (UTF-8) di dalam standar JSON dan JWT. Slug tidak memerlukan library, tipe data khusus, maupun format serialisasi proprietary, sehingga kompatibel penuh untuk arsitektur terpisah dan tidak terikat pada satu stack teknologi. 
+---
 
-|**Stack**|**Representasi Slug**|**Keterangan**|
+## 3. Domain bisnis
+
+### 3.1 Domain didaftarkan oleh modul (baru di v1.2)
+
+Pada v1.1 domain berupa lima nama tetap. Mulai v1.2, **setiap modul mendaftarkan sendiri domain bisnisnya** di Katalog Hak Akses, karena M1 tidak dapat mengetahui lebih dahulu fungsi bisnis seluruh modul.
+
+- **Satu modul boleh memiliki beberapa domain.** Satu domain hanya dimiliki **satu** modul.
+- Domain **langsung aktif** bila lolos validasi (3.3).
+- **Super admin dapat menangguhkan** domain yang melanggar kontrak. Domain yang ditangguhkan tidak dapat dipakai untuk mendaftarkan hak akses baru; hak akses yang sudah ada tidak berubah.
+- Pilih nama berdasarkan **fungsi bisnis** hak akses, bukan nama modul atau struktur repositori.
+
+### 3.2 Domain referensi
+
+Nama-nama berikut adalah **domain referensi**. Modul yang fungsinya sesuai **wajib memakai nama ini**, bukan nama lain yang bermakna sama:
+
+| Domain | Cakupan fungsi | Status |
 |---|---|---|
-|Laravel(PHP)|stringdalam array|Hasil decode JWT berupa array/objek PHP.|
-|Node.js / Express|string[]|Klaimpermissions berupa arrayJavaScript.|
-|Python / Django|list[str]|Klaimpermissions berupa list Python.|
-|Go|[]string|Klaim permissions berupa slice string (atau []interface{} pada<br>MapClaims).|
-|React / Next.js / Vue|string[]|Pengecekan di sisi klien hanya untuk kebutuhan tampilan UI;<br>penegakan otorisasi tetapwajib di backend.|
+| `iam` | Identitas, autentikasi, akun, peran, hak akses, audit log | Sudah dimiliki M1 (`identity-access`) |
+| `organization` | Organisasi, profil perusahaan, tenant, unit usaha | Belum dimiliki |
+| `partner` | Kemitraan, pendaftaran dan verifikasi vendor | Belum dimiliki |
+| `billing` | Quotation, invoice, pembayaran, order | Belum dimiliki |
+| `storefront` | Etalase publik, katalog layanan, permintaan layanan, keranjang | Belum dimiliki |
 
+Fungsi bisnis yang tidak tercakup di atas didaftarkan sebagai domain baru, misalnya `logistics`, `inventory`, atau `hr`.
 
+### 3.3 Aturan nama domain
 
-Kontrak ini hanya mengikat pada format token dan nilai slug, bukan pada cara implementasi di masing-masing modul. 
+Domain baru ditolak bila:
 
-#### **6.2 Kontrak Struktur Payload JWT (Standar Baku)** 
+| No. | Aturan | Contoh ditolak |
+|---|---|---|
+| 1 | Tidak memenuhi pola kode (2.3) atau lebih dari 30 karakter. | `Logistik`, `logistics_`, `-logistics` |
+| 2 | Berupa kode modul. | `m3`, `m10` |
+| 3 | Berupa nama repositori/layanan (berakhiran `-service`, `-svc`, `-api`, `-app`, `-fe`, `-be`, `-frontend`, `-backend`, `-repo`, `-module`). | `finance-service` |
+| 4 | Berupa **alias** domain referensi. Alias v1.1 tidak lagi diperbolehkan. | `auth` (gunakan `iam`), `tenant` (`organization`), `finance` (`billing`), `catalog` (`storefront`) |
+| 5 | Sudah dimiliki modul lain. | `iam` |
 
-Setiap token JWT yang diterbitkan oleh Central Auth Service wajib memuat klaim array bernama "permissions". Struktur payload baku adalah sebagai berikut: 
+Nama yang **mirip** domain lain (misalnya `partners` dan `partner`) diberi peringatan. Pastikan memang fungsi bisnis yang berbeda sebelum melanjutkan.
 
-{ "sub": "user_101", "role": "Finance Staff", "permissions": [ "organization.unit.manage", "billing.invoice.create" ] } 
+### 3.4 Contoh per domain referensi
 
-|**Klaim**|**Tipe Data**|**Wajib**|**Ketentuan**|
+Contoh di bawah adalah **pola penamaan**. Daftarkan hanya hak akses yang benar-benar dipakai modul Anda.
+
+#### `iam`: Identity & Access Management (milik M1)
+
+| Entitas | Contoh |
+|---|---|
+| user | `iam.user.view`, `iam.user.create`, `iam.user.edit`, `iam.user.deactivate` |
+| role | `iam.role.view`, `iam.role.create`, `iam.role.assign` |
+| permission | `iam.permission.submit`, `iam.permission.manage` |
+| audit-log | `iam.audit-log.view` |
+| session | `iam.session.revoke` |
+
+| Benar | Salah |
+|---|---|
+| `iam.user.view` | `m1.user.view`, `m1.users.read` |
+| `iam.role.assign` | `iam.role_assignment.create` |
+| `iam.audit-log.view` | `iam.audit_log.view` |
+
+#### `organization`
+
+| Entitas | Contoh |
+|---|---|
+| organization | `organization.organization.view`, `organization.organization.edit` |
+| profile | `organization.profile.view`, `organization.profile.edit` |
+| business-unit | `organization.business-unit.create`, `organization.business-unit.delete`, `organization.business-unit.manage` |
+| member | `organization.member.assign`, `organization.member.revoke` |
+
+| Benar | Salah |
+|---|---|
+| `organization.profile.view` | `m2.profile.view` |
+| `organization.business-unit.create` | `organization.business_unit.create` |
+| `organization.member.assign` | `organization.member.assign-access` |
+
+#### `partner`
+
+| Entitas | Contoh |
+|---|---|
+| vendor | `partner.vendor.view`, `partner.vendor.create`, `partner.vendor.verify`, `partner.vendor.approve`, `partner.vendor.reject`, `partner.vendor.suspend` |
+| registration | `partner.registration.submit`, `partner.registration.approve` |
+| partnership | `partner.partnership.manage` |
+
+| Benar | Salah |
+|---|---|
+| `partner.vendor.verify` | `m3.vendor.verify` |
+| `partner.registration.submit` | `partner.registration_submit` |
+| `partner.partnership.manage` | `partner.manage.partnership` |
+
+#### `billing`
+
+| Entitas | Contoh |
+|---|---|
+| quotation | `billing.quotation.view`, `billing.quotation.create`, `billing.quotation.approve` |
+| invoice | `billing.invoice.view`, `billing.invoice.create`, `billing.invoice.export` |
+| payment | `billing.payment.view`, `billing.payment.pay`, `billing.payment.verify` |
+| order | `billing.order.view`, `billing.order.update`, `billing.order.cancel` |
+
+| Benar | Salah |
+|---|---|
+| `billing.invoice.create` | `m4.invoice.create` |
+| `billing.payment.pay` | `billing.payment.pay-now` |
+| `billing.quotation.approve` | `billing.quotation_approve` |
+
+#### `storefront`
+
+| Entitas | Contoh |
+|---|---|
+| catalog | `storefront.catalog.view` (termasuk pencarian katalog) |
+| product | `storefront.product.view`, `storefront.product.create` |
+| service-request | `storefront.service-request.create`, `storefront.service-request.view` |
+| cart | `storefront.cart.view`, `storefront.cart.create`, `storefront.cart.delete`, `storefront.cart.checkout` |
+
+| Benar | Salah |
+|---|---|
+| `storefront.catalog.view` | `m5.catalog.view`, `storefront.catalog.search` |
+| `storefront.service-request.create` | `storefront.service_request.create` |
+| `storefront.cart.delete` | `storefront.cart.remove` |
+| `storefront.cart.checkout` | `storefront.checkout.checkout` |
+
+---
+
+## 4. Peran dan alur registrasi mandiri
+
+### 4.1 Peran
+
+| Peran | Wewenang di Katalog Hak Akses |
+|---|---|
+| **Super admin M1** | Membuat **modul pengaju** dan menunjuk admin modulnya. Melihat dan mengelola seluruh data. Menangguhkan/mengaktifkan domain. Menyetujui/menolak aksi kustom. Memasang hak akses yang disetujui ke peran. |
+| **Admin modul** | Akun yang ditunjuk super admin untuk satu modul. Hanya dapat membuka Katalog Hak Akses. Mendaftarkan domain, aksi kustom, dan hak akses **untuk modulnya sendiri**. Dapat **melihat** seluruh katalog agar memakai ulang slug yang sudah ada, tetapi hanya dapat mengubah/menghapus milik modulnya. |
+
+### 4.2 Alur
+
+1. **Super admin** membuat akun untuk perwakilan tim modul (menu Pengguna).
+2. **Super admin** membuat modul pengaju (mis. `logistics-management`) dan menunjuk akun tersebut sebagai **admin modul** (Katalog Hak Akses → tab Modul).
+3. **Admin modul** login dan langsung diarahkan ke Katalog Hak Akses.
+4. **Admin modul** mendaftarkan domain bisnis modulnya (tab Domain, atau tombol "+ Domain baru" di form hak akses).
+5. **Admin modul** mendaftarkan hak akses, satu per satu lewat form atau sekaligus lewat **impor JSON** ([Bagian 5](#5-format-json-dan-ketentuan-validasi-registrasi)).
+6. **Super admin** meninjau aksi kustom yang diusulkan (tab Aksi).
+7. **Super admin** memasang hak akses yang **disetujui** ke peran (menu Peran & hak akses).
+8. Pengguna dengan peran tersebut menerima slug-nya di klaim `permissions` JWT ([Bagian 7](#7-integrasi-lintas-modul-kontrak-jwt)).
+
+Perubahan akses (penunjukan admin modul, penetapan izin peran, persetujuan aksi) berlaku **setelah pengguna login ulang**, karena hak akses dibawa di dalam token.
+
+### 4.3 Status
+
+| Objek | Status | Arti |
+|---|---|---|
+| Domain | **Aktif** | Dapat dipakai modul pemilik untuk mendaftarkan hak akses. |
+| | **Ditangguhkan** | Tidak dapat dipakai untuk hak akses baru; hak akses yang ada tetap berlaku. |
+| Aksi kustom | **Menunggu** → **Disetujui** / **Ditolak** | Ditinjau super admin. Ditolak bersifat final. |
+| Hak akses | **Disetujui** | Aksinya standar atau kustom yang disetujui. Dapat dipasang ke peran dan masuk JWT. |
+| | **Menunggu** | Aksinya kustom yang belum disetujui. Belum dapat dipakai. |
+| | **Ditolak** | Aksinya ditolak. Hapus lalu daftarkan ulang dengan aksi lain. |
+
+**Hanya hak akses berstatus Disetujui** yang boleh dipasang ke peran, dikirim di JWT, dan dipakai sebagai dasar pengecekan akses.
+
+### 4.4 Perubahan dan penghapusan
+
+- **Slug tidak dapat diubah.** Yang dapat diubah hanya nama dan deskripsi.
+- Hak akses yang **masih dipakai peran tidak dapat dihapus**. Cabut dari semua peran terlebih dahulu.
+- Menghapus hak akses yang masih diperiksa di kode modul membuat pengecekan itu selalu menolak akses (HTTP 403). Koordinasikan dengan tim terkait sebelum menghapus.
+
+---
+
+## 5. Format JSON dan ketentuan validasi registrasi
+
+### 5.1 Field payload
+
+| Field | Tingkat | Tipe | Wajib | Keterangan |
+|---|---|---|---|---|
+| `version` | payload | String | Ya | Versi format payload, saat ini `"1.0"`. |
+| `module` | payload | String | Ya | Kode modul pengaju yang **terdaftar**. Admin modul hanya boleh mengisi kode modulnya sendiri. |
+| `permissions` | payload | Array | Ya | Daftar hak akses, minimal satu. |
+| `slug` | entri | String | Ya | Slug sesuai kontrak. |
+| `name` | entri | String | Ya | Nama yang mudah dibaca, mis. `Verify Vendor`. |
+| `description` | entri | String | Ya | Penjelasan fungsi hak akses. |
+| `domain` | entri | String | Ya | Harus sama dengan segmen pertama `slug`. |
+| `action_description` | entri | String | Bila aksi kustom baru | Arti aksi untuk ditinjau super admin. |
+
+### 5.2 Contoh payload
+
+Satu modul boleh mendaftarkan hak akses dari **beberapa domain miliknya** dalam satu payload:
+
+```json
+{
+  "version": "1.0",
+  "module": "logistics-management",
+  "permissions": [
+    {
+      "slug": "logistics.shipment.view",
+      "name": "View Shipment",
+      "description": "Melihat daftar dan detail pengiriman",
+      "domain": "logistics"
+    },
+    {
+      "slug": "logistics.shipment.create",
+      "name": "Create Shipment",
+      "description": "Membuat data pengiriman baru",
+      "domain": "logistics"
+    },
+    {
+      "slug": "logistics.shipment.dispatch",
+      "name": "Dispatch Shipment",
+      "description": "Memberangkatkan pengiriman ke kurir",
+      "domain": "logistics",
+      "action_description": "Memberangkatkan barang ke pihak pengirim"
+    },
+    {
+      "slug": "inventory.stock.export",
+      "name": "Export Stock",
+      "description": "Mengekspor data stok gudang",
+      "domain": "inventory"
+    }
+  ]
+}
+```
+
+Pada contoh ini modul `logistics-management` memiliki domain `logistics` dan `inventory`. Entri `dispatch` adalah aksi kustom baru, sehingga hak akses itu berstatus **menunggu**.
+
+### 5.3 Ketentuan validasi registrasi
+
+| No. | Validasi | Kriteria |
+|---|---|---|
+| 1 | Format slug | Lolos regex 2.3, tepat tiga segmen. |
+| 2 | Metadata | `name`, `description`, `domain` terisi; `version` dan `module` terisi. |
+| 3 | Konsistensi domain | Field `domain` sama dengan segmen pertama slug. |
+| 4 | Domain terdaftar | Domain ada di registry dan berstatus aktif. |
+| 5 | Kepemilikan | Domain **dimiliki modul pengaju**; admin modul hanya mengirim atas nama modulnya. |
+| 6 | Aksi | Aksi standar atau kustom yang disetujui → disetujui. Kustom menunggu/baru → menunggu. Sinonim atau kustom ditolak → **ditolak**. |
+| 7 | Duplikasi | Slug belum terdaftar dan tidak berulang dalam payload. |
+| 8 | Entitas | Nama entitas merepresentasikan objek bisnis yang benar (diperiksa saat peninjauan). |
+
+**Registrasi bersifat atomik:** bila satu entri gagal, seluruh payload ditolak dan dikembalikan untuk diperbaiki. Katalog Hak Akses menampilkan hasil validasi per entri sebelum payload dikirim.
+
+### 5.4 Penanganan duplikasi
+
+1. Slug adalah identitas unik **global**.
+2. Modul berbeda tidak boleh mendaftarkan slug yang sama, dan hal ini tercegah dengan sendirinya karena domain hanya dimiliki satu modul.
+3. Bila hak akses yang dibutuhkan **sudah ada** dengan makna dan cakupan yang sama (termasuk milik modul lain), **pakai yang sudah ada**; jangan membuat slug baru.
+4. Bila dibutuhkan hak akses baru, daftarkan slug baru sesuai kontrak.
+
+---
+
+## 6. Checklist sebelum mendaftarkan
+
+### 6.1 Teknis
+
+- [ ] Semua slug memakai format `domain.entitas.aksi`.
+- [ ] Segmen pertama adalah domain bisnis **milik modul Anda** yang sudah terdaftar dan aktif, bukan kode modul atau nama repositori.
+- [ ] Hanya huruf kecil, angka, titik, dan tanda hubung.
+- [ ] Pemisah kata memakai tanda hubung, bukan underscore atau spasi.
+- [ ] Aksi memakai kosakata standar. Aksi kustom hanya bila memang tidak ada padanannya, dan sudah disertai `action_description`.
+- [ ] Tidak ada sinonim aksi standar (2.5.2).
+- [ ] Nama entitas merepresentasikan objek bisnis yang benar.
+- [ ] Tidak ada slug duplikat dalam payload.
+- [ ] Field `domain` sama dengan segmen pertama slug.
+- [ ] Hak akses dengan makna yang sama belum ada di katalog (cek dulu di tab Hak akses).
+
+### 6.2 Administratif
+
+- [ ] Modul Anda sudah terdaftar dan memiliki admin modul.
+- [ ] Domain yang dibutuhkan sudah didaftarkan.
+- [ ] Setiap hak akses memiliki nama dan deskripsi yang jelas.
+- [ ] Daftar hak akses sudah diperiksa internal oleh tim modul.
+- [ ] Payload JSON sudah lolos validasi di Katalog Hak Akses.
+
+---
+
+## 7. Integrasi lintas modul (kontrak JWT)
+
+Modul dapat dikembangkan pada repositori, framework, bahasa, domain, dan server yang berbeda. Bagian ini menetapkan kontrak agar slug dapat diperiksa secara konsisten oleh semua modul melalui JWT yang diterbitkan M1.
+
+### 7.1 Sifat agnostik
+
+Slug adalah string biasa (UTF-8) di dalam JSON/JWT. Tidak butuh library atau format khusus.
+
+| Stack | Representasi | Keterangan |
+|---|---|---|
+| Laravel (PHP) | `array` of string | Hasil decode JWT berupa array/objek PHP. |
+| Node.js / Express | `string[]` | |
+| Python / Django / FastAPI | `list[str]` | |
+| Go | `[]string` | Atau `[]interface{}` pada `MapClaims`. |
+| React / Next.js / Vue | `string[]` | Hanya untuk tampilan UI; **penegakan otorisasi wajib di backend**. |
+
+### 7.2 Struktur payload JWT
+
+```json
+{
+  "sub": "101",
+  "role": "finance_staff",
+  "permissions": [
+    "organization.business-unit.manage",
+    "billing.invoice.create"
+  ],
+  "iss": "araya-m1",
+  "aud": ["araya-billing"],
+  "iat": 1764900000,
+  "exp": 1764903600
+}
+```
+
+| Klaim | Tipe | Wajib | Ketentuan |
 |---|---|---|---|
-|sub|String|Ya|Identitas unikpengguna.|
-|role|String|Ya|Nama role aktif pengguna; bersifat informatif dan tidak digunakan<br>sebagai dasarpengecekan hak akses.|
-|permissions|Array of String|Ya|Daftar permission slug yang dimiliki pengguna. Nama klaim wajib<br>persis "permissions"(lowercase).|
-|iss, aud, iat, exp|Standar JWT|Direkomenda<br>sikan|Penerbit, audiens, waktu terbit, dan masa berlaku token sesuai RFC<br>7519.|
+| `sub` | String | Ya | Identitas unik pengguna. |
+| `role` | String | Ya | Kode peran aktif; **informatif saja**, tidak dipakai sebagai dasar pengecekan akses. |
+| `permissions` | Array of String | Ya | Slug hak akses pengguna. Nama klaim wajib persis `permissions`. |
+| `iss`, `aud`, `iat`, `exp` | Standar JWT (RFC 7519) | Direkomendasikan | Lihat 7.4. |
 
+Ketentuan klaim `permissions`:
 
+- Hanya berisi slug berstatus **Disetujui**.
+- Setiap elemen lolos regex 2.3.
+- Pengguna tanpa hak akses menerima **`[]`**, bukan `null` dan bukan klaim yang dihilangkan.
+- Tidak ada slug duplikat.
+- **Tidak ada wildcard** atau pencocokan sebagian; pencocokan selalu **exact match**.
+- Untuk v1.2, hak akses bersifat **global** (tidak dibedakan per partner/tenant). Lihat Catatan implementasi.
 
-- Setiap elemen pada array permissions wajib berupa string yang memenuhi format domain.entitas.aksi dan lolos regex validasi pada Bagian 2.3. 
+### 7.3 Verifikasi mandiri (stateless)
 
-- Pengguna tanpa permission wajib menerima array kosong ([]), bukan nilai null atau klaim yang dihilangkan. 
+Modul penerima memverifikasi JWT **sendiri** memakai kunci resmi dari M1 dan **dilarang** query ke database M1 saat memeriksa akses.
 
-- Array permissions tidak boleh memuat slug duplikat. 
-
-- Wildcard dan pola pencocokan sebagian tidak termasuk dalam kontrak ini; pencocokan dilakukan secara exact match. 
-
-Dokumen Standar Teknis Internal  •  Versi 1.1 
-
-**ARAYA BUSINESS HUB PLATFORM  |  STANDAR TEKNIS RBAC** 
-
-#### **6.3 Mekanisme Verifikasi Mandiri (Stateless Authorization)** 
-
-Modul penerima request wajib memvalidasi tanda tangan JWT secara mandiri menggunakan Public Key atau Secret Key yang dibagikan secara resmi oleh Central Auth Service. Modul lain dilarang melakukan query langsung ke database Central Auth pada saat pengecekan hak akses. Verifikasi cukup mencocokkan string slug di dalam array "permissions" pada token yang dibawa request melalui header Authorization: Bearer <token>. 
-
-|**No.**|**Langkah**|**Ketentuan**|
+| No. | Langkah | Ketentuan |
 |---|---|---|
-|1|Ekstraksi token|Ambil token dari header Authorization dengan skema Bearer. Token tidak ada atau<br>format salah: tolak dengan HTTP 401.|
-|2|Verifikasi tanda tangan|Validasi signature dengan Public Key/Secret Key resmi dan batasi algoritma yang<br>diterima (misalnya RS256). Signature tidak valid atau token kedaluwarsa: tolak<br>dengan HTTP 401.|
-|3|Pembacaan klaim|Baca klaimpermissions danpastikan bertipe array.|
-|4|Pencocokan slug|Cocokkan slug yang dibutuhkan endpoint dengan isi array secara exact match.<br>Tidak ditemukan: tolak dengan HTTP 403.|
+| 1 | Ekstraksi token | Ambil dari header `Authorization: Bearer <token>`. Tidak ada / format salah → **401**. |
+| 2 | Verifikasi tanda tangan | Validasi signature dan batasi algoritma yang diterima. Signature salah atau token kedaluwarsa → **401**. |
+| 3 | Validasi `iss` dan `aud` | Bila klaim tersedia, tolak token yang bukan dari M1 atau bukan untuk modul Anda → **401**. |
+| 4 | Pembacaan klaim | Pastikan `permissions` bertipe array. |
+| 5 | Pencocokan slug | Cocokkan slug yang dibutuhkan endpoint secara exact match. Tidak ditemukan → **403**. |
 
+Perubahan peran/hak akses baru berlaku setelah token baru diterbitkan (login ulang).
 
+#### Contoh 1: PHP / Laravel (middleware, `firebase/php-jwt`)
 
-Rekomendasi kunci: gunakan algoritma asimetris (misalnya RS256) dengan Public Key sebagai kunci verifikasi, sehingga kunci penandatangan hanya dimiliki Central Auth Service. Apabila menggunakan algoritma simetris (misalnya HS256), Secret Key wajib disimpan pada environment variable atau secret manager dan tidak boleh ditulis pada repositori. 
+```php
+use Firebase\JWT\JWT;
+use Firebase\JWT\Key;
 
-Catatan: karena verifikasi bersifat stateless, perubahan role atau permission pengguna baru berlaku setelah token baru diterbitkan. Central Auth Service wajib menetapkan masa berlaku (exp) token yang singkat. 
+public function handle($request, Closure $next, string $slug)
+{
+    try {
+        $claims = JWT::decode($request->bearerToken(), new Key(config('auth.jwt_key'), config('auth.jwt_alg')));
+    } catch (\Throwable $e) {
+        return response()->json(['message' => 'Unauthenticated'], 401);
+    }
+    $permissions = (array) ($claims->permissions ?? []);
+    if (!in_array($slug, $permissions, true)) {
+        return response()->json(['message' => 'Forbidden'], 403);
+    }
+    return $next($request);
+}
 
-**Contoh 1: PHP / Laravel (middleware, firebase/php-jwt)** 
+// Pemakaian:
+// Route::post('/invoices', ...)->middleware('perm:billing.invoice.create');
+```
 
-use Firebase\JWT\JWT; use Firebase\JWT\Key; public function handle($request, Closure $next, string $slug) { try { $claims = JWT::decode($request->bearerToken(), new Key(config('auth.public_key'), 'RS256')); } catch (\Throwable $e) { return response()->json(['message' => 'Unauthenticated'], 401); } $permissions = (array) ($claims->permissions ?? []); if (!in_array($slug, $permissions, true)) { return response()->json(['message' => 'Forbidden'], 403); } return $next($request); } // Pemakaian: Route::get('/invoices', ...)->middleware('perm:billing.invoice.create'); 
+#### Contoh 2: Node.js / Express (`jsonwebtoken`)
 
-###### **Contoh 2: JavaScript / Node.js (Express, jsonwebtoken)** 
+```js
+const jwt = require("jsonwebtoken");
 
-const jwt = require('jsonwebtoken'); function requirePermission(slug) { return (req, res, next) => { const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, ''); let claims; try { claims = jwt.verify(token, process.env.AUTH_PUBLIC_KEY, { algorithms: ['RS256'] }); } catch (err) { return res.status(401).json({ message: 'Unauthenticated' }); } if (!Array.isArray(claims.permissions) || !claims.permissions.includes(slug)) { 
+function requirePermission(slug) {
+  return (req, res, next) => {
+    const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+    let claims;
+    try {
+      claims = jwt.verify(token, process.env.AUTH_KEY, { algorithms: [process.env.AUTH_ALG] });
+    } catch {
+      return res.status(401).json({ message: "Unauthenticated" });
+    }
+    if (!Array.isArray(claims.permissions) || !claims.permissions.includes(slug)) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
+    req.user = claims;
+    next();
+  };
+}
 
-Dokumen Standar Teknis Internal  •  Versi 1.1 
+// Pemakaian:
+// app.post("/invoices", requirePermission("billing.invoice.create"), handler);
+```
 
-**ARAYA BUSINESS HUB PLATFORM  |  STANDAR TEKNIS RBAC** 
+#### Contoh 3: Python (`PyJWT`; dapat dibungkus decorator Django/FastAPI)
 
-return res.status(403).json({ message: 'Forbidden' }); } req.user = claims; next(); }; } 
+```python
+import jwt  # PyJWT
 
-// Pemakaian: app.post('/invoices', requirePermission('billing.invoice.create'), handler); 
+def has_permission(token: str, slug: str) -> bool:
+    # Melempar jwt.InvalidTokenError bila signature salah atau token kedaluwarsa → HTTP 401
+    claims = jwt.decode(token, AUTH_KEY, algorithms=[AUTH_ALG])
+    return slug in claims.get("permissions", [])
 
-###### **Contoh 3: Python (PyJWT; dapat dibungkus sebagai decorator Django/FastAPI)** 
+# has_permission(...) bernilai False → HTTP 403
+```
 
-import jwt  # PyJWT def has_permission(token: str, slug: str) -> bool: # Melempar jwt.InvalidTokenError jika signature tidak valid atau token kedaluwarsa claims = jwt.decode(token, PUBLIC_KEY, algorithms=["RS256"]) return slug in claims.get("permissions", []) # Pemakaian: #   InvalidTokenError -> HTTP 401 #   has_permission(...) bernilai False -> HTTP 403 
+#### Contoh 4: Go (`golang-jwt/jwt/v5`)
 
-**Contoh 4: Go (golang-jwt/jwt v5)** 
+```go
+func HasPermission(tokenStr, slug string, key any, alg string) (bool, error) {
+	claims := jwt.MapClaims{}
+	_, err := jwt.ParseWithClaims(tokenStr, claims,
+		func(t *jwt.Token) (interface{}, error) { return key, nil },
+		jwt.WithValidMethods([]string{alg}))
+	if err != nil {
+		return false, err // token tidak valid → HTTP 401
+	}
+	perms, _ := claims["permissions"].([]interface{})
+	for _, p := range perms {
+		if s, ok := p.(string); ok && s == slug {
+			return true, nil
+		}
+	}
+	return false, nil // tidak ditemukan → HTTP 403
+}
+```
 
-import ( "crypto/rsa" "github.com/golang-jwt/jwt/v5" ) func HasPermission(tokenStr, slug string, key *rsa.PublicKey) (bool, error) { claims := jwt.MapClaims{} _, err := jwt.ParseWithClaims(tokenStr, claims, func(t *jwt.Token) (interface{}, error) { return key, nil }, jwt.WithValidMethods([]string{"RS256"})) if err != nil { return false, err // token tidak valid -> HTTP 401 } perms, _ := claims["permissions"].([]interface{}) for _, p := range perms { if s, ok := p.(string); ok && s == slug { return true, nil } } return false, nil // permission tidak ditemukan -> HTTP 403 } 
+Contoh kode bersifat ilustratif. Setiap tim bebas memakai library JWT yang setara selama langkah verifikasi 7.3 terpenuhi. Nilai `AUTH_KEY`/`AUTH_ALG` mengikuti konfigurasi yang dibagikan resmi oleh M1.
 
-Contoh kode bersifat ilustratif untuk menunjukkan alur pengecekan. Setiap tim bebas menggunakan library JWT yang setara selama langkah verifikasi pada tabel di atas terpenuhi. 
+### 7.4 Kunci dan masa berlaku
 
-#### **6.4 Aturan Isolasi Namespace Antar Repositori** 
+- **Direkomendasikan RS256** (asimetris): hanya M1 yang memegang private key, modul lain cukup public key. Idealnya M1 menyediakan endpoint JWKS dengan `kid` agar kunci dapat dirotasi.
+- Bila memakai **HS256** (simetris), secret wajib disimpan di environment variable atau secret manager dan **tidak boleh** ditulis di repositori. Pemegang secret juga dapat menerbitkan token, jadi bagikan seminimal mungkin.
+- Klaim `iss` dan `aud` **direkomendasikan kuat** agar token untuk satu modul tidak dapat dipakai di modul lain.
+- Masa berlaku (`exp`) **sebaiknya singkat**, karena perubahan hak akses baru berlaku saat token baru diterbitkan dan modul lain tidak membaca daftar token yang dicabut (logout) di M1.
 
-Karena setiap modul dikerjakan pada repositori terpisah oleh tim yang berbeda, tidak ada mekanisme teknis bersama yang mencegah dua tim membuat slug dengan nama yang sama. Kepatuhan terhadap prefix <domain_bisnis> sebagai segmen pertama slug wajib dijaga untuk mencegah tabrakan nama slug antar tim. 
+### 7.5 Isolasi namespace antar repositori
 
-- Setiap slug wajib diawali domain bisnis resmi (iam, organization, partner, billing, storefront) sesuai Bagian 3, bukan nama repositori, nama layanan, atau kode modul. 
+Setiap modul dikerjakan di repositori terpisah. Pada v1.2, tabrakan nama dicegah oleh **kepemilikan domain di registry**: satu domain hanya dimiliki satu modul.
 
-- Satu slug hanya boleh memiliki satu makna otorisasi di seluruh platform, sesuai ketentuan duplikasi pada Bagian 4.5. 
+- Setiap slug wajib diawali **domain yang terdaftar dan dimiliki modul pemiliknya**, bukan nama repositori, nama layanan, atau kode modul.
+- Satu slug hanya memiliki satu makna otorisasi di seluruh platform.
+- Modul hanya mendaftarkan slug di domain miliknya. Modul **boleh memeriksa** slug milik modul lain, asalkan slug tersebut sudah terdaftar dan disetujui.
+- Slug yang belum terdaftar atau belum disetujui **tidak boleh** dipakai sebagai dasar pengecekan akses.
 
-Dokumen Standar Teknis Internal  •  Versi 1.1 
-
-**ARAYA BUSINESS HUB PLATFORM  |  STANDAR TEKNIS RBAC** 
-
-- Modul hanya boleh mendaftarkan dan memeriksa slug pada domain yang menjadi tanggung jawab fungsionalnya. Pengecekan slug milik domain lain hanya boleh menggunakan slug yang sudah terdaftar pada Central Auth/Admin Service. 
-
-- Slug yang belum terdaftar pada Central Auth/Admin Service tidak boleh dipakai sebagai dasar pengecekan hak akses pada kode modul. 
-
-|**Contoh Slug**|**Status**|**Keterangan**|
+| Contoh slug | Status | Keterangan |
 |---|---|---|
-|billing.invoice.create|VALID|Prefix domain bisnis resmi.|
-|finance-service.invoice.create|INVALID|Menggunakan nama repositori/layanan sebagai<br>prefix.|
-|m4.invoice.create|INVALID|Menggunakan kode modul sebagaiprefix.|
-|billing.invoice.create (didaftarkan modul lain untuk<br>fungsi berbeda)|KONFLIK|Bertentangan dengan slug existing; pengajuan<br>dikembalikan oleh tim Central Admin.|
+| `billing.invoice.create` | VALID | Domain terdaftar dan dimiliki modul pengaju. |
+| `finance-service.invoice.create` | INVALID | Nama layanan sebagai domain. |
+| `m4.invoice.create` | INVALID | Kode modul sebagai domain. |
+| `billing.invoice.create` didaftarkan modul yang bukan pemilik `billing` | DITOLAK | Domain milik modul lain. |
 
+---
 
+## 8. Ketentuan penutup dan kepatuhan
 
-## **7. Ketentuan Penutup & Kepatuhan Standar** 
+1. Seluruh hak akses baru wajib memakai format `domain.entitas.aksi`.
+2. Setiap modul wajib memakai domain bisnis yang sesuai fungsinya dan terdaftar atas nama modul tersebut.
+3. Kode modul, nama repositori, atau nama layanan tidak boleh dipakai sebagai domain.
+4. Aksi di luar kosakata standar hanya boleh dipakai setelah disetujui super admin M1.
+5. Perubahan terhadap kontrak ini (format, kosakata aksi standar, aturan domain) harus disetujui pengelola Central Auth/Admin Service.
+6. Seluruh hak akses yang terdaftar menjadi bagian dari tata kelola otorisasi terpusat platform.
+7. Seluruh modul yang menerima request lintas layanan wajib menerapkan kontrak JWT pada Bagian 7, termasuk verifikasi mandiri tanpa query ke database M1.
+8. Hak akses yang sudah ada dan belum sesuai kontrak (mis. kode `m1.*` lama) wajib dimigrasikan ke format v1.2.
 
-Seluruh tim pengembang modul wajib menjadikan dokumen ini sebagai acuan utama dalam proses penamaan dan registrasi permission. Ketentuan berlaku untuk seluruh pengembangan baru maupun penyesuaian permission existing. 
+#### ONE PLATFORM, ONE PERMISSION STANDARD
 
-1. Seluruh permission baru wajib mengikuti standar tiga segmen domain.entitas.aksi. 
+### `domain.entitas.aksi`
 
-2. Setiap modul wajib menggunakan domain bisnis yang sesuai dengan tanggung jawab fungsionalnya. 
+Satu standar penamaan, kepemilikan domain yang jelas, pendaftaran mandiri, dan pengawasan terpusat.
 
-3. Penggunaan kode modul sebagai pengganti domain bisnis tidak diperbolehkan. 
+> **Catatan implementasi.**
+> - Endpoint API Katalog Hak Akses beserta skema request/response, kode galat, dan aturan otorisasinya dijabarkan di [`docs/catatan-backend.md`](./catatan-backend.md). Sampai disahkan bersama tim backend, endpoint tersebut berstatus **usulan**.
+> - Format payload registrasi (Bagian 5) sudah dipakai oleh form dan impor JSON di Katalog Hak Akses.
+> - Hak akses masih bersifat **global**. Kebutuhan hak akses per partner/tenant (mis. boleh melihat invoice partner A tetapi tidak partner B) belum tercakup dan akan dibahas pada versi berikutnya.
 
-4. Perubahan terhadap standar domain, kosakata aksi, dan format permission harus mendapatkan persetujuan pengelola Central Auth/Admin Service. 
+---
 
-5. Seluruh permission yang didaftarkan menjadi bagian dari tata kelola otorisasi terpusat platform. 
+## 9. Riwayat perubahan
 
-6. Seluruh modul yang menerima request lintas layanan wajib menerapkan kontrak JWT pada Bagian 6, termasuk klaim permissions dan verifikasi mandiri tanpa query ke database Central Auth. 
+### Versi 1.2
 
-#### **ONE PLATFORM, ONE PERMISSION STANDARD** 
+| Bagian | Perubahan |
+|---|---|
+| 1.3 | Menambah prinsip kepemilikan domain dan pendaftaran mandiri dengan pengawasan terpusat. |
+| 2.3 | Menambah aturan kode domain/aksi kustom/modul: pola `^[a-z0-9]+(-[a-z0-9]+)*$`, maks. 30 karakter. Regex slug tidak berubah. |
+| 2.4 | Menambah contoh sinonim aksi dan slug dengan domain hasil pendaftaran. |
+| 2.5 | Menambah daftar **sinonim terlarang**, memperjelas `edit` vs `update`, menegaskan bahwa `manage` adalah hak akses tersendiri (bukan gabungan), dan menambah **aksi kustom** dengan persetujuan super admin. |
+| 3 | Domain **tidak lagi daftar tetap**: didaftarkan modul, satu modul boleh banyak domain, satu domain satu pemilik, dapat ditangguhkan. Lima domain v1.1 menjadi **domain referensi**. **Alias tidak lagi diperbolehkan.** |
+| 3.4 | Memperbaiki contoh yang melanggar kontrak sendiri: `storefront.catalog.search` → `storefront.catalog.view` (`search` bukan aksi standar), `storefront.checkout.checkout` → `storefront.cart.checkout`. |
+| 4 (baru) | Peran super admin dan admin modul, alur registrasi mandiri, status domain/aksi/hak akses, aturan ubah dan hapus. |
+| 5.1 | Memisahkan field tingkat payload (`version`, `module`) dan tingkat entri; menambah `action_description`. |
+| 5.2 | Contoh payload multi-domain kini konsisten dengan aturan kepemilikan (v1.1 menunjukkan satu modul mendaftarkan domain milik modul lain). |
+| 5.3 | Menambah validasi domain terdaftar, kepemilikan, dan status aksi. Registrasi ditegaskan **atomik**. |
+| 7.2 | Contoh JWT diperbaiki (`organization.unit.manage` → `organization.business-unit.manage`, sesuai entitas di Bagian 3). Hanya slug **disetujui** yang masuk klaim. |
+| 7.3 | Menambah langkah validasi `iss`/`aud`. Contoh kode tidak lagi mengikat ke RS256 saja. |
+| 7.5 | Isolasi namespace kini ditegakkan oleh kepemilikan domain di registry. |
+| 8 | Menambah kewajiban persetujuan aksi kustom dan migrasi hak akses lama. |
 
-### **domain.entitas.aksi** 
+### Versi 1.1
 
-Satu standar penamaan, konsistensi lintas modul, dan pengelolaan hak akses terpusat. 
+Versi awal: format tiga segmen, regex, kosakata aksi standar, lima domain kanonis beserta alias, format JSON registrasi, dan kontrak JWT multi-service.
 
-Catatan implementasi: Format JSON dalam dokumen ini merupakan usulan kontrak payload karena spesifikasi endpoint dan skema aktual Central Auth/Admin Service belum disertakan. Sebelum diberlakukan sebagai kontrak integrasi final, tim pengelola perlu mengesahkan skema payload, endpoint, autentikasi, respons, serta kebijakan pemilihan domain kanonis agar alias (misalnya iam/auth dan billing/finance) tidak berkembang menjadi namespace berbeda untuk hak akses yang sama. 
+---
 
-Dokumen Standar Teknis Internal  •  Versi 1.1 
-
+Dokumen Standar Teknis Internal • Versi 1.2

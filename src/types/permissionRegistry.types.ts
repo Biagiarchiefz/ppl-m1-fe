@@ -111,6 +111,19 @@ export interface CreateDomainInput {
   description: string | null;
 }
 
+/** Usulan aksi kustom dari tab Aksi; berstatus menunggu sampai disetujui super admin. */
+export interface ProposeActionInput {
+  module: string;
+  code: string;
+  description: string;
+}
+
+export interface ActionForm {
+  module: string;
+  code: string;
+  description: string;
+}
+
 export interface CreateModuleInput {
   code: string;
   name: string;
@@ -135,7 +148,10 @@ export type PermissionDialog =
 
 export type DomainDialog = { kind: "create" } | { kind: "toggle"; domain: PermissionDomainRecord } | null;
 
-export type ActionDialog = { action: PermissionActionRecord; decision: "approve" | "reject" } | null;
+export type ActionDialog =
+  | { kind: "propose" }
+  | { kind: "review"; action: PermissionActionRecord; decision: "approve" | "reject" }
+  | null;
 
 export type ModuleDialog = { kind: "create" } | { kind: "edit"; module: PermissionModule } | null;
 
@@ -145,6 +161,11 @@ export interface PermissionForm {
   domain: string;
   entity: string;
   action: string;
+  /**
+   * true bila pengguna sengaja memilih "Usulkan aksi baru" di combobox. Aksi yang belum
+   * dikenal tanpa flag ini ditolak, agar salah ketik tidak berubah menjadi usulan aksi.
+   */
+  proposeAction: boolean;
   /** Wajib hanya bila aksi kustom baru. */
   actionDescription: string;
   name: string;
