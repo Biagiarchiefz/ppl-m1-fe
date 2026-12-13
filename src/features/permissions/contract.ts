@@ -112,6 +112,12 @@ export function newDomainIssues(code: string, ctx: Pick<RegistryContext, "domain
   return similar ? [warning(`Mirip domain "${similar.code}" milik modul ${similar.module}; pastikan bukan fungsi bisnis yang sama`)] : [];
 }
 
+/** Satu modul hanya boleh memiliki satu domain bisnis (Bagian 3.1). */
+export function moduleDomainIssue(module: string, ctx: Pick<RegistryContext, "domains">): ContractIssue | null {
+  const owned = ctx.domains.find((d) => d.module === module);
+  return owned ? error(`Modul ${module} sudah punya domain "${owned.code}"; satu modul hanya boleh memiliki satu domain bisnis`) : null;
+}
+
 /** Domain pada slug harus terdaftar, aktif, dan milik modul pengaju (Bagian 4.4 no. 3 & 9). */
 export function domainIssues(domain: string, ctx: RegistryContext, module: string | null): ContractIssue[] {
   const record = ctx.domains.find((d) => d.code === domain);

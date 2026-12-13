@@ -60,7 +60,7 @@ const UserFormModal = ({ user, roles, divisions, onClose, onSaved }: UserFormMod
             control={control}
             name="division"
             render={({ field }) => (
-              <Select label="Divisi" id="user-division" value={field.value} options={toOptions(divisions)} onChange={field.onChange} placeholder="Pilih divisi" error={errors.division?.message} />
+              <Select label="Divisi (opsional)" id="user-division" value={field.value} options={toOptions(divisions)} onChange={field.onChange} placeholder="Tanpa divisi" error={errors.division?.message} />
             )}
           />
           <div className="sm:col-span-2">

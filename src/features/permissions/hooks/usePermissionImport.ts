@@ -63,7 +63,7 @@ export function usePermissionImport(
       const result = await mutation.mutateAsync(validation.payload);
       const pending = result.registered.filter((p) => p.status === "pending").length;
       onSaved(
-        `${result.registered.length} hak akses didaftarkan` + (pending > 0 ? `; ${pending} menunggu persetujuan aksi kustom.` : "."),
+        `${result.registered.length} hak akses didaftarkan` + (pending > 0 ? `; ${pending} menunggu persetujuan super admin.` : "."),
       );
     } catch (err) {
       setServerError(errorMessage(err));

@@ -10,6 +10,6 @@ export const userSchema = (isEdit: boolean) =>
     email: isEdit ? anyText() : emailField(),
     password: isEdit ? anyText() : passwordField(),
     role: requiredText("Pilih peran"),
-    division: requiredText("Pilih divisi"),
+    division: anyText(), // opsional
     unit_usaha_id: optionalPositiveInt(),
   }) satisfies z.ZodType<UserFormState, UserFormState>;

@@ -18,18 +18,25 @@ interface TabProps {
 const DomainsTab = ({ access, reference, ctx }: TabProps) => {
   const t = useDomainsTab();
   const domains = access.ownModule ? reference.domains.filter((d) => d.module === access.ownModule) : reference.domains;
-  const moduleOptions = reference.modules.map((m) => ({ value: m.code, label: `${m.code} — ${m.name}` }));
+  // Satu modul hanya satu domain: modul yang sudah punya domain tidak bisa dipilih lagi.
+  const hasDomain = (module: string) => reference.domains.some((d) => d.module === module);
+  const moduleOptions = reference.modules
+    .filter((m) => !hasDomain(m.code))
+    .map((m) => ({ value: m.code, label: `${m.code} — ${m.name}` }));
+  const canCreate = access.ownModule ? !hasDomain(access.ownModule) : moduleOptions.length > 0;
 
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-2xl text-sm text-text-muted">
           Domain = segmen pertama slug, berupa fungsi bisnis (mis. <code className="font-mono">logistics</code>), bukan kode modul atau nama repositori.
-          Satu modul boleh memiliki beberapa domain; satu domain hanya dimiliki satu modul.
+          Satu modul hanya memiliki satu domain bisnis.
         </p>
-        <button type="button" onClick={() => t.setDialog({ kind: "create" })} className="flex min-h-10 items-center gap-2 rounded-full efek-tekan bg-brand-primary px-4 text-sm font-semibold text-brand-on-primary hover:bg-brand-primary-strong">
-          <Plus size={18} strokeWidth={1.8} /> Tambah domain
-        </button>
+        {canCreate && (
+          <button type="button" onClick={() => t.setDialog({ kind: "create" })} className="flex min-h-10 items-center gap-2 rounded-full efek-tekan bg-brand-primary px-4 text-sm font-semibold text-brand-on-primary hover:bg-brand-primary-strong">
+            <Plus size={18} strokeWidth={1.8} /> Tambah domain
+          </button>
+        )}
       </div>
 
       <section className="mt-4 overflow-hidden rounded-card border border-neutral-line bg-neutral-surface shadow-card">

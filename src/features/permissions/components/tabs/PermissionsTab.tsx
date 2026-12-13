@@ -1,4 +1,4 @@
-import { FileJson, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Check, FileJson, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import Alert from "../../../../components/common/Alert/Alert";
 import Pagination from "../../../../components/common/Pagination/Pagination";
 import Select from "../../../../components/common/Select/Select";
@@ -27,7 +27,9 @@ const PermissionsTab = ({ access, reference, ctx }: TabProps) => {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-text-muted">
-          {access.ownModule ? "Seluruh katalog bisa dilihat agar slug yang sudah ada dipakai ulang; Anda hanya bisa mengubah milik modul Anda." : "Semua hak akses dari seluruh modul."}
+          {access.ownModule
+            ? "Seluruh katalog bisa dilihat agar slug yang sudah ada dipakai ulang. Hak akses yang Anda daftarkan menunggu persetujuan super admin."
+            : "Semua hak akses dari seluruh modul. Hak akses berstatus menunggu perlu disetujui sebelum bisa dipasang ke peran."}
         </p>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => t.setDialog({ kind: "import" })} className="flex min-h-10 items-center gap-2 rounded-full border border-neutral-line-strong bg-neutral-surface px-4 text-sm font-medium text-text-default efek-tekan hover:bg-neutral-soft">
@@ -70,7 +72,7 @@ const PermissionsTab = ({ access, reference, ctx }: TabProps) => {
                 <th className="px-4 py-3">Modul</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3 text-center">Dipakai</th>
-                <th className="w-28 px-4 py-3 text-right">Aksi</th>
+                <th className="w-36 px-4 py-3 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -90,6 +92,12 @@ const PermissionsTab = ({ access, reference, ctx }: TabProps) => {
                     <td className="px-4 py-3 text-center text-sm text-text-muted tabular-nums">{permission.role_count} peran</td>
                     <td className="px-4 py-2 text-right">
                       <div className="flex justify-end gap-1">
+                        {access.canManage && permission.status === "pending" && (
+                          <>
+                            <RowAction icon={Check} tone="success" label={`Setujui ${permission.slug}`} hint="Setujui" onClick={() => t.setDialog({ kind: "review", permission, decision: "approve" })} />
+                            <RowAction icon={X} tone="danger" label={`Tolak ${permission.slug}`} hint="Tolak" onClick={() => t.setDialog({ kind: "review", permission, decision: "reject" })} />
+                          </>
+                        )}
                         <RowAction icon={Pencil} label={`Ubah ${permission.slug}`} hint={editable ? "Ubah nama & deskripsi" : "Milik modul lain"} disabled={!editable} onClick={() => t.setDialog({ kind: "edit", permission })} />
                         <RowAction
                           icon={Trash2}
@@ -131,6 +139,24 @@ const PermissionsTab = ({ access, reference, ctx }: TabProps) => {
         />
       )}
       {t.dialog?.kind === "import" && <PermissionImportModal access={access} reference={reference} ctx={ctx} onClose={t.closeDialog} onSaved={t.onSaved} />}
+      {t.dialog?.kind === "review" && (
+        <ConfirmDialog
+          title={t.dialog.decision === "approve" ? "Setujui hak akses" : "Tolak hak akses"}
+          confirmLabel={t.dialog.decision === "approve" ? "Setujui" : "Tolak"}
+          tone={t.dialog.decision === "approve" ? "primary" : "danger"}
+          onConfirm={() =>
+            t.dialog?.kind === "review" ? t.reviewPermission({ slug: t.dialog.permission.slug, decision: t.dialog.decision }) : Promise.resolve()
+          }
+          onClose={t.closeDialog}
+          onDone={() => t.onSaved(t.dialog?.kind === "review" && t.dialog.decision === "approve" ? "Hak akses disetujui." : "Hak akses ditolak.")}
+        >
+          Hak akses <code className="font-mono text-text-default">{t.dialog.permission.slug}</code> ({t.dialog.permission.name}) dari modul{" "}
+          {t.dialog.permission.module}.{" "}
+          {t.dialog.decision === "approve"
+            ? "Setelah disetujui, hak akses ini bisa dipasang ke peran dan divisi, lalu ikut masuk ke token pengguna."
+            : "Keputusan ini final. Admin modul bisa menghapusnya, memperbaiki, lalu mengajukan ulang."}
+        </ConfirmDialog>
+      )}
       {t.dialog?.kind === "delete" && (
         <ConfirmDialog
           title="Hapus hak akses"

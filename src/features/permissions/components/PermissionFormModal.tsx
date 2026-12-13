@@ -54,7 +54,7 @@ const PermissionFormModal = ({ permission, access, reference, ctx, onClose, onSa
             ) : (
               valid && (
                 <span className={`inline-flex items-center gap-1 text-xs font-medium ${pending ? "text-warning" : "text-success"}`}>
-                  <CircleCheck size={14} strokeWidth={1.5} aria-hidden /> {pending ? "Sesuai kontrak, menunggu persetujuan aksi" : "Sesuai kontrak"}
+                  <CircleCheck size={14} strokeWidth={1.5} aria-hidden /> {pending ? `Sesuai kontrak, menunggu persetujuan ${f.pendingReason}` : "Sesuai kontrak"}
                 </span>
               )
             )}
@@ -71,7 +71,7 @@ const PermissionFormModal = ({ permission, access, reference, ctx, onClose, onSa
         </div>
 
         {!isEdit && (
-          <FormSection title="Susun slug" description="Domain dan aksi diambil dari registry; domain baru bisa didaftarkan langsung di sini.">
+          <FormSection title="Susun slug" description="Domain bisnis terisi otomatis dari modul pengaju; aksi diambil dari registry.">
             {f.moduleLocked ? (
               <div className="flex flex-col gap-1.5">
                 <span className="text-sm leading-5 font-medium text-text-default">Modul pengaju</span>
@@ -90,7 +90,7 @@ const PermissionFormModal = ({ permission, access, reference, ctx, onClose, onSa
                     options={f.moduleOptions}
                     onChange={(value) => {
                       field.onChange(value);
-                      f.changeModule();
+                      f.changeModule(value);
                     }}
                     error={errors.module?.message}
                   />
@@ -98,30 +98,37 @@ const PermissionFormModal = ({ permission, access, reference, ctx, onClose, onSa
               />
             )}
 
+            {/* Satu modul hanya punya satu domain, jadi domain tidak dipilih tetapi mengikuti modul. */}
             <div className="flex flex-col gap-1.5">
-              <Controller
-                control={control}
-                name="domain"
-                render={({ field }) => (
-                  <Select
-                    label="Domain bisnis"
-                    id="perm-domain"
-                    value={field.value}
-                    placeholder={f.domainOptions.length > 0 ? "Pilih domain" : "Belum ada domain"}
-                    options={f.domainOptions}
-                    onChange={field.onChange}
-                    error={errors.domain?.message}
-                  />
+              <span className="text-sm leading-5 font-medium text-text-default">Domain bisnis</span>
+              <p
+                id="perm-domain"
+                aria-describedby={errors.domain ? "perm-domain-error" : undefined}
+                className={`flex min-h-10 items-center rounded-field border bg-neutral-bg px-3.5 text-sm ${errors.domain ? "border-danger" : "border-neutral-line"} ${f.moduleDomain ? "text-text-default" : "text-text-subtle"}`}
+              >
+                {f.moduleDomain ? (
+                  <>
+                    <span className="font-mono">{f.moduleDomain.code}</span>
+                    <span className="ml-1.5 truncate text-text-muted">— {f.moduleDomain.name}</span>
+                  </>
+                ) : f.module ? (
+                  "Modul ini belum punya domain bisnis"
+                ) : (
+                  "Terisi otomatis setelah memilih modul"
                 )}
-              />
-              {!f.addingDomain && (
+              </p>
+              {errors.domain && (
+                <p id="perm-domain-error" className="text-sm leading-5 text-danger">
+                  {errors.domain.message}
+                </p>
+              )}
+              {f.module && !f.moduleDomain && !f.addingDomain && (
                 <button
                   type="button"
-                  disabled={!f.module}
                   onClick={() => f.setAddingDomain(true)}
-                  className="inline-flex items-center gap-1 self-start text-xs font-medium text-link hover:underline disabled:cursor-not-allowed disabled:text-text-subtle disabled:no-underline"
+                  className="inline-flex items-center gap-1 self-start text-xs font-medium text-link hover:underline"
                 >
-                  <Plus size={14} strokeWidth={1.8} aria-hidden /> Domain baru
+                  <Plus size={14} strokeWidth={1.8} aria-hidden /> Daftarkan domain untuk modul ini
                 </button>
               )}
             </div>

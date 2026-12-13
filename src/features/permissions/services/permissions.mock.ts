@@ -6,7 +6,7 @@
 import { ApiError } from "../../../services/api";
 import { useAuthStore } from "../../../store";
 import { M1_PERMISSIONS } from "../../../config/access";
-import { codeIssues, entryIssues, firstError, hasError, isApprovedAction, newActionIssues, newDomainIssues, STANDARD_ACTIONS } from "../contract";
+import { codeIssues, entryIssues, firstError, hasError, isApprovedAction, moduleDomainIssue, newActionIssues, newDomainIssues, STANDARD_ACTIONS } from "../contract";
 import type {
   ActionStatus,
   CreateDomainInput,
@@ -241,7 +241,8 @@ export async function register(payload: PermissionRegistrationPayload): Promise<
       description: entry.description.trim(),
       domain: entry.domain,
       module: payload.module,
-      status: isApprovedAction(action, ctx) ? "approved" : "pending",
+      // Hanya super admin yang langsung disetujui; ajuan admin modul menunggu persetujuan.
+      status: actor().isSuper && isApprovedAction(action, ctx) ? "approved" : "pending",
       role_count: 0,
       created_at: timestamp,
       updated_at: timestamp,
@@ -289,6 +290,8 @@ export async function createDomain(input: CreateDomainInput): Promise<Permission
   requireModule(input.module);
   const db = load();
   if (!db.modules.some((m) => m.code === input.module)) throw validationError({ module: `Modul "${input.module}" belum terdaftar` });
+  const owned = moduleDomainIssue(input.module, context(db));
+  if (owned) throw validationError({ code: owned.message });
   const problem = firstError(newDomainIssues(input.code, context(db)));
   if (problem) throw validationError({ code: problem });
   if (input.name.trim() === "") throw validationError({ name: "Nama domain wajib diisi" });
@@ -334,12 +337,33 @@ export async function reviewAction(code: string, decision: "approve" | "reject")
   const action = db.actions.find((a) => a.code === code);
   if (!action) throw new ApiError(404, "NOT_FOUND", "Aksi kustom tidak ditemukan", null);
   action.status = decision === "approve" ? "approved" : "rejected";
-  db.permissions
-    .filter((p) => p.slug.split(".")[2] === code && p.status === "pending")
-    .forEach((p) => {
-      p.status = action.status;
-      p.updated_at = nowIso();
-    });
+  // Aksi ditolak → hak akses yang memakainya ikut ditolak. Aksi disetujui → hak akses
+  // tetap menunggu persetujuannya sendiri.
+  if (action.status === "rejected") {
+    db.permissions
+      .filter((p) => p.slug.split(".")[2] === code && p.status === "pending")
+      .forEach((p) => {
+        p.status = "rejected";
+        p.updated_at = nowIso();
+      });
+  }
+  save(db);
+  return null;
+}
+
+export async function reviewPermission(slug: string, decision: "approve" | "reject"): Promise<null> {
+  await delay();
+  requireSuper();
+  const db = load();
+  const permission = db.permissions.find((p) => p.slug === slug);
+  if (!permission) throw new ApiError(404, "NOT_FOUND", "Hak akses tidak ditemukan", null);
+  if (permission.status !== "pending") throw new ApiError(409, "PERMISSION_ALREADY_REVIEWED", "Hak akses ini sudah ditinjau", null);
+  const action = slug.split(".")[2];
+  if (decision === "approve" && !isApprovedAction(action, context(db))) {
+    throw new ApiError(409, "ACTION_NOT_APPROVED", `Aksi kustom "${action}" belum disetujui; setujui aksinya dulu di tab Aksi`, null);
+  }
+  permission.status = decision === "approve" ? "approved" : "rejected";
+  permission.updated_at = nowIso();
   save(db);
   return null;
 }

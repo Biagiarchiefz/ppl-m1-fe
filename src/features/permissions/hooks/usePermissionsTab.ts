@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { deletePermission, listRegisteredPermissions, permissionRegistryKeys } from "../services/permissions.service";
+import { deletePermission, listRegisteredPermissions, permissionRegistryKeys, reviewPermission } from "../services/permissions.service";
 import { errorMessage } from "../../../services/api";
 import { useApiMutation } from "../../../hooks/useApiMutation";
 import { useDebounce } from "../../../hooks/useDebounce";
@@ -35,6 +35,10 @@ export function usePermissionsTab(access: RegistryAccess) {
   });
 
   const remove = useApiMutation(deletePermission, [permissionRegistryKeys.all]);
+  const review = useApiMutation(
+    ({ slug, decision }: { slug: string; decision: "approve" | "reject" }) => reviewPermission(slug, decision),
+    [permissionRegistryKeys.all],
+  );
 
   // Mengubah filter selalu kembali ke halaman pertama.
   const withReset = (set: (value: string) => void) => (value: string) => {
@@ -67,5 +71,6 @@ export function usePermissionsTab(access: RegistryAccess) {
     closeDialog: () => setDialog(null),
     onSaved,
     deletePermission: remove.mutateAsync,
+    reviewPermission: review.mutateAsync,
   };
 }

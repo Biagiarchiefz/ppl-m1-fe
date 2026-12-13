@@ -85,6 +85,12 @@ export function reviewAction(code: string, decision: "approve" | "reject") {
   return apiRequest<null>(`${BASE}/actions/${enc(code)}/${decision}`, { method: "POST" });
 }
 
+/** Menyetujui atau menolak hak akses yang diajukan admin modul. */
+export function reviewPermission(slug: string, decision: "approve" | "reject") {
+  if (USE_PERMISSION_MOCK) return mock.reviewPermission(slug, decision);
+  return apiRequest<null>(`${BASE}/permissions/${enc(slug)}/${decision}`, { method: "POST" });
+}
+
 // ---------- Modul pengaju (khusus super admin).
 
 // `adminName` hanya dipakai data contoh; backend mengambil nama dari tabel pengguna.

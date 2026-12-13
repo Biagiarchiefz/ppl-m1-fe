@@ -104,7 +104,7 @@ const ActionsTab = ({ access, reference, ctx }: TabProps) => {
           Aksi <code className="font-mono text-text-default">{t.dialog.action.code}</code> ({t.dialog.action.description}) dari modul{" "}
           {t.dialog.action.module}.{" "}
           {t.dialog.decision === "approve"
-            ? `${t.dialog.action.permission_count} hak akses yang menunggu akan ikut disetujui dan aksi ini bisa dipakai semua modul.`
+            ? `Aksi ini bisa dipakai semua modul. ${t.dialog.action.permission_count} hak akses yang memakainya tetap menunggu persetujuan masing-masing di tab Hak akses.`
             : `${t.dialog.action.permission_count} hak akses yang memakai aksi ini akan ditolak. Pertimbangkan aksi standar yang setara.`}
         </ConfirmDialog>
       )}

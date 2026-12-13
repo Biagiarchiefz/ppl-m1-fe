@@ -35,7 +35,7 @@ export interface CreateUserInput {
   email: string;
   password: string;
   role: string;
-  division: string;
+  division?: string;
   unit_usaha_id: number | null;
 }
 

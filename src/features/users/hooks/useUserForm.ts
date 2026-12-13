@@ -19,6 +19,7 @@ function initialForm(user: User | null): UserFormState {
 
 // POST /users: partner_id tidak dikirim (opsional di backend, akun disimpan
 // dengan partner_id NULL); unit usaha kosong dikirim sebagai null (Panduan 4.5).
+// Divisi opsional: kalau kosong tidak dikirim.
 function toCreatePayload(form: UserFormState): CreateUserInput {
   const unit = form.unit_usaha_id.trim();
   return {
@@ -26,13 +27,14 @@ function toCreatePayload(form: UserFormState): CreateUserInput {
     email: form.email,
     password: form.password,
     role: form.role,
-    division: form.division,
+    division: form.division || undefined,
     unit_usaha_id: unit === "" ? null : Number(unit),
   };
 }
 
-// PATCH /users/{id}: email dan partner_id tidak bisa diubah, dan
-// unit_usaha_id tidak menerima null, jadi field kosong tidak dikirim.
+// PATCH /users/{id}: email dan partner_id tidak bisa diubah. unit_usaha_id
+// tidak menerima null, jadi kalau kosong tidak dikirim. division "" berarti
+// divisi dikosongkan.
 function toUpdatePayload(form: UserFormState): UpdateUserInput {
   const unit = form.unit_usaha_id.trim();
   return {

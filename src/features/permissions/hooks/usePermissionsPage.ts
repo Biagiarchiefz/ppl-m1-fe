@@ -1,12 +1,14 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useRegistryAccess, useRegistryReference } from "./useRegistry";
 import { USE_PERMISSION_MOCK } from "../../../config/env";
 import type { RegistryTab } from "../../../types";
 
-const TABS: { value: RegistryTab; label: string; manageOnly?: boolean }[] = [
+// Admin modul tidak melihat tab Domain: modulnya hanya punya satu domain, yang ditampilkan
+// di judul halaman. Tab itu hanya untuk super admin yang melihat domain semua modul.
+const TABS: { value: RegistryTab; label: string; manageOnly?: boolean; superOnly?: boolean }[] = [
   { value: "permissions", label: "Hak akses" },
-  { value: "domains", label: "Domain" },
+  { value: "domains", label: "Domain", superOnly: true },
   { value: "actions", label: "Aksi" },
   { value: "modules", label: "Modul", manageOnly: true },
 ];
@@ -21,7 +23,9 @@ export function usePermissionsPage() {
     document.title = "Katalog Hak Akses";
   }, []);
 
-  const tabs = TABS.filter((t) => !t.manageOnly || access.canManage);
+  const tabs = TABS.filter((t) => (!t.manageOnly || access.canManage) && (!t.superOnly || access.ownModule === null));
+  // Modal daftar domain untuk admin modul yang belum punya domain.
+  const [addingDomain, setAddingDomain] = useState(false);
   const requested = searchParams.get("tab");
   const tab = tabs.find((t) => t.value === requested)?.value ?? "permissions";
   const changeTab = (value: RegistryTab) => setSearchParams(value === "permissions" ? {} : { tab: value }, { replace: true });
@@ -45,6 +49,9 @@ export function usePermissionsPage() {
     changeTab,
     counts,
     ownModule,
+    ownDomain: access.ownModule ? (ownDomains[0] ?? null) : null,
+    addingDomain,
+    setAddingDomain,
     // Admin modul yang belum punya domain diarahkan ke langkah pertama.
     needsDomain: access.ownModule !== null && !loading && ownDomains.length === 0,
   };

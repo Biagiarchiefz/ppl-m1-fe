@@ -144,6 +144,7 @@ export type PermissionDialog =
   | { kind: "import" }
   | { kind: "edit"; permission: RegisteredPermission }
   | { kind: "delete"; permission: RegisteredPermission }
+  | { kind: "review"; permission: RegisteredPermission; decision: "approve" | "reject" }
   | null;
 
 export type DomainDialog = { kind: "create" } | { kind: "toggle"; domain: PermissionDomainRecord } | null;

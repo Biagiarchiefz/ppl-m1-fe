@@ -28,6 +28,8 @@ export function usePermissionForm(
   const [addingDomain, setAddingDomain] = useState(false);
   // Admin modul selalu atas nama modulnya; super admin memilih modul pengaju.
   const defaultModule = permission?.module ?? access.ownModule ?? (reference.modules.length === 1 ? reference.modules[0].code : "");
+  // Satu modul hanya punya satu domain, jadi domain langsung mengikuti modul terpilih.
+  const domainOf = (code: string) => reference.domains.find((d) => d.module === code);
   const {
     register,
     control,
@@ -38,7 +40,7 @@ export function usePermissionForm(
   } = useForm<PermissionForm>({
     defaultValues: {
       module: defaultModule,
-      domain: permission?.domain ?? "",
+      domain: permission?.domain ?? domainOf(defaultModule)?.code ?? "",
       entity: permission?.slug.split(".")[1] ?? "",
       action: permission?.slug.split(".")[2] ?? "",
       proposeAction: false,
@@ -51,10 +53,7 @@ export function usePermissionForm(
 
   const [module, domain, entity, action, proposeAction] = useWatch({ control, name: ["module", "domain", "entity", "action", "proposeAction"] });
 
-  // Dropdown domain berisi domain aktif milik modul terpilih (data registry, bukan daftar tetap).
-  const domainOptions = reference.domains
-    .filter((d) => d.module === module && d.status === "active")
-    .map((d) => ({ value: d.code, label: `${d.code} — ${d.name}` }));
+  const moduleDomain = domainOf(module);
   const moduleOptions = reference.modules.map((m) => ({ value: m.code, label: `${m.code} — ${m.name}` }));
   // Pilihan aksi di combobox: standar, kustom disetujui, dan usulan modul ini yang masih menunggu.
   // Bila yang diketik tidak ada di daftar tetapi mirip aksi lain, saran itu disematkan di atas.
@@ -109,6 +108,7 @@ export function usePermissionForm(
     try {
       await mutation.mutateAsync(form);
       if (permission) onSaved(`Hak akses ${permission.slug} diperbarui.`);
+      else if (!access.canManage) onSaved(`Hak akses ${buildSlug(form)} diajukan dan menunggu persetujuan super admin.`);
       else if (!isApprovedAction(form.action, ctx))
         onSaved(`Hak akses ${buildSlug(form)} didaftarkan dan menunggu persetujuan aksi "${form.action}".`);
       else onSaved(`Hak akses ${buildSlug(form)} berhasil didaftarkan.`);
@@ -125,12 +125,14 @@ export function usePermissionForm(
     module,
     moduleLocked: isEdit || access.ownModule !== null,
     moduleOptions,
-    domainOptions,
+    moduleDomain,
     actionOptions,
     selectedAction,
     canProposeAction,
     newAction,
-    pendingApproval: complete && !isApprovedAction(action, ctx),
+    // Ajuan admin modul selalu menunggu super admin; ajuan super admin hanya menunggu aksi kustom.
+    pendingApproval: complete && (!access.canManage || !isApprovedAction(action, ctx)),
+    pendingReason: !access.canManage ? "super admin" : "aksi",
     // Mengetik ulang membatalkan usulan; usulan hanya lewat opsi eksplisit di combobox.
     typeAction: (text: string) => {
       setValue("action", text, { shouldValidate: Boolean(errors.action) });
@@ -145,16 +147,16 @@ export function usePermissionForm(
     previewIssues,
     nameSuggestion: suggestName(entity, action),
     applyNameSuggestion: () => setValue("name", suggestName(entity, action), { shouldValidate: true }),
-    // Domain yang baru dibuat lewat "+ Domain baru" langsung dipilih.
+    // Domain yang baru dibuat lewat "Daftarkan domain" langsung dipakai.
     addingDomain,
     setAddingDomain,
     selectDomain: (code: string) => {
       setValue("domain", code, { shouldValidate: true });
       setAddingDomain(false);
     },
-    // Ganti modul (super admin) → domain lama belum tentu milik modul baru.
-    changeModule: () => {
-      setValue("domain", "");
+    // Ganti modul (super admin) → domain ikut berganti ke domain milik modul baru.
+    changeModule: (code: string) => {
+      setValue("domain", domainOf(code)?.code ?? "", { shouldValidate: Boolean(errors.domain) });
       setAddingDomain(false);
     },
     error: errors.root?.server?.message,

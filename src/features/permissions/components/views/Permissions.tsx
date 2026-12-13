@@ -3,10 +3,14 @@ import PermissionsTab from "../tabs/PermissionsTab";
 import DomainsTab from "../tabs/DomainsTab";
 import ActionsTab from "../tabs/ActionsTab";
 import ModulesTab from "../tabs/ModulesTab";
+import { DomainFormModal } from "../DomainForm";
+import { StatusBadge } from "../ContractIssues";
+import { toast } from "../../../../store";
 import { usePermissionsPage } from "../../hooks/usePermissionsPage";
 
 const Permissions = () => {
-  const { isMock, access, reference, ctx, error, tabs, tab, changeTab, counts, ownModule, needsDomain } = usePermissionsPage();
+  const { isMock, access, reference, ctx, error, tabs, tab, changeTab, counts, ownModule, ownDomain, addingDomain, setAddingDomain, needsDomain } =
+    usePermissionsPage();
 
   return (
     <div>
@@ -15,8 +19,18 @@ const Permissions = () => {
         <p className="mt-1 text-sm leading-[22px] text-text-muted">
           {access.ownModule ? (
             <>
-              Anda admin modul <strong className="font-semibold text-text-default">{ownModule?.name ?? access.ownModule}</strong>. Daftarkan domain bisnis
-              modul Anda, lalu hak akses dengan format <code className="font-mono text-text-default">domain.entitas.aksi</code>.
+              Anda admin modul <strong className="font-semibold text-text-default">{ownModule?.name ?? access.ownModule}</strong>
+              {ownDomain ? (
+                <>
+                  {" "}dengan domain bisnis <code className="font-mono text-text-default">{ownDomain.code}</code>
+                  {ownDomain.status === "suspended" && (
+                    <>
+                      {" "}<StatusBadge status={ownDomain.status} />
+                    </>
+                  )}
+                </>
+              ) : null}
+              . Daftarkan hak akses modul Anda dengan format <code className="font-mono text-text-default">domain.entitas.aksi</code>.
             </>
           ) : (
             <>
@@ -32,9 +46,9 @@ const Permissions = () => {
         {error && <Alert>{error}</Alert>}
         {needsDomain && (
           <Alert tone="info">
-            Langkah pertama: daftarkan domain bisnis modul Anda di tab{" "}
-            <button type="button" onClick={() => changeTab("domains")} className="font-semibold underline">Domain</button>, atau langsung lewat tombol
-            “+ Domain baru” saat menambah hak akses.
+            Langkah pertama:{" "}
+            <button type="button" onClick={() => setAddingDomain(true)} className="font-semibold underline">daftarkan domain bisnis</button> modul Anda.
+            Satu modul hanya memiliki satu domain, dan semua hak akses modul memakai domain itu.
           </Alert>
         )}
       </div>
@@ -67,6 +81,19 @@ const Permissions = () => {
         {tab === "actions" && <ActionsTab access={access} reference={reference} ctx={ctx} />}
         {tab === "modules" && <ModulesTab reference={reference} />}
       </div>
+
+      {addingDomain && (
+        <DomainFormModal
+          ownModule={access.ownModule}
+          moduleOptions={[]}
+          ctx={ctx}
+          onClose={() => setAddingDomain(false)}
+          onSaved={(message) => {
+            setAddingDomain(false);
+            toast.success(message);
+          }}
+        />
+      )}
     </div>
   );
 };

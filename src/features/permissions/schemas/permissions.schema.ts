@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { anyText, requiredText } from "../../../utils/validators";
-import { actionIssues, codeIssues, domainIssues, firstError, isNewAction, newActionIssues, newDomainIssues, SEGMENT_PATTERN } from "../contract";
+import { actionIssues, codeIssues, domainIssues, firstError, isNewAction, moduleDomainIssue, newActionIssues, newDomainIssues, SEGMENT_PATTERN } from "../contract";
 import type { ActionForm, DomainForm, ModuleForm, PermissionForm, RegistryContext } from "../../../types";
 
 export const buildSlug = (form: Pick<PermissionForm, "domain" | "entity" | "action">) =>
@@ -47,7 +47,11 @@ export const domainSchema = (ctx: Pick<RegistryContext, "domains">) =>
     }),
     name: requiredText(),
     description: z.string(),
-  }) satisfies z.ZodType<DomainForm, DomainForm>;
+  })
+    .superRefine((form, c) => {
+      const issue = form.module ? moduleDomainIssue(form.module, ctx) : null;
+      if (issue) c.addIssue({ code: "custom", path: ["code"], message: issue.message });
+    }) satisfies z.ZodType<DomainForm, DomainForm>;
 
 export const actionSchema = (ctx: Pick<RegistryContext, "actions">) =>
   z.object({

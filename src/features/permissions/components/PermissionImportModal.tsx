@@ -51,7 +51,7 @@ const PermissionImportModal = ({ access, reference, ctx, onClose, onSaved }: Per
   return (
     <Modal
       title="Impor hak akses (JSON)"
-      description="Tempel atau unggah payload registrasi. Domain harus sudah terdaftar milik modul pengaju; aksi kustom baru akan menunggu persetujuan super admin."
+      description="Tempel atau unggah payload registrasi. Domain harus sudah terdaftar milik modul pengaju. Hak akses dari admin modul dan aksi kustom baru menunggu persetujuan super admin."
       icon={FileJson}
       size="xl"
       onClose={onClose}
