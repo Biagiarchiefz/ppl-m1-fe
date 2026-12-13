@@ -1,1 +1,11 @@
-[]
+[
+  {
+    "id": "m3",
+    "label": "Manajemen Partner",
+    "path": "/m3",
+    "icon": "handshake",
+    "section": "Modul",
+    "superAdminOnly": false,
+    "owner": "Kelompok Modul 3"
+  }
+]

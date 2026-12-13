@@ -1,6 +1,8 @@
 {
   "rewrites": [
+    { "source": "/api/m3/:path*", "destination": "https://araya-business-hub-m3.vercel.app/api/m3/:path*" },
     { "source": "/api/:path*", "destination": "https://ppl-m1-be.vercel.app/api/:path*" },
+    { "source": "/m3/:path*", "destination": "https://araya-business-hub-m3.vercel.app/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
