@@ -5,6 +5,8 @@ import { AUDIT_ACTIONS } from "../../constants";
 import { actionTone, actorName, auditTarget, changeSummary, useAuditLogs, type ActionTone } from "../../hooks/useAuditLogs";
 import { formatDateTime } from "../../../../utils/formatDate";
 import { rowNumber } from "../../../../utils/pagination";
+import { tableUi } from "../../../../components/common/Table/tableUi";
+import { Skeleton, SkeletonRows } from "../../../../components/common/Skeleton/Skeleton";
 
 const COLUMNS = 5;
 
@@ -32,14 +34,14 @@ const AuditLogs = () => {
       )}
 
       <section className="mt-6 overflow-hidden rounded-card border border-neutral-line bg-neutral-surface shadow-card">
-        <table className={`w-full table-fixed border-collapse text-left ${loading ? "opacity-60" : ""}`}>
+        <table aria-busy={loading} className={`${tableUi.table} table-fixed ${loading && logs.length > 0 ? "opacity-60" : ""}`}>
           <thead>
-            <tr className="border-b border-neutral-line bg-neutral-soft text-xs font-semibold tracking-[0.04em] text-text-muted uppercase">
-              <th className="hidden w-12 px-3 py-2.5 text-center sm:table-cell">No</th>
-              <th className="w-[7.5rem] px-3 py-2.5 sm:w-40">Waktu</th>
-              <th className="w-[30%] px-3 py-2.5 md:w-[22%]">Pelaku</th>
-              <th className="px-3 py-2.5 md:w-[28%]">Aktivitas</th>
-              <th className="hidden px-3 py-2.5 md:table-cell">Perubahan</th>
+            <tr className={`${tableUi.headRow} text-xs`}>
+              <th className={`${tableUi.headCell} hidden w-12 px-3 py-2.5 text-center sm:table-cell`}>No</th>
+              <th className={`${tableUi.headCell} max-sm:rounded-l-lg w-[7.5rem] px-3 py-2.5 sm:w-40`}>Waktu</th>
+              <th className={`${tableUi.headCell} w-[30%] px-3 py-2.5 md:w-[22%]`}>Pelaku</th>
+              <th className={`${tableUi.headCell} max-md:rounded-r-lg px-3 py-2.5 md:w-[28%]`}>Aktivitas</th>
+              <th className={`${tableUi.headCell} hidden px-3 py-2.5 md:table-cell`}>Perubahan</th>
             </tr>
           </thead>
           <tbody>
@@ -51,7 +53,7 @@ const AuditLogs = () => {
               const partner = log.partner_id === null ? "Platform" : `Partner #${log.partner_id}`;
 
               return (
-                <tr key={log.id} className="border-b border-neutral-line-soft text-sm transition-colors last:border-0 hover:bg-neutral-bg">
+                <tr key={log.id} className={`${tableUi.row} text-sm`}>
                   <td className="hidden px-3 py-2.5 text-center text-xs text-text-subtle tabular-nums sm:table-cell">{rowNumber(data?.meta, index)}</td>
                   <td className="truncate px-3 py-2.5 text-xs text-text-muted tabular-nums" title={log.ip_address ? `IP ${log.ip_address}` : undefined}>
                     {formatDateTime(log.created_at)}
@@ -92,11 +94,21 @@ const AuditLogs = () => {
               </tr>
             )}
             {loading && logs.length === 0 && (
-              <tr>
-                <td colSpan={COLUMNS} className="px-4 py-10 text-center text-sm text-text-muted">
-                  Memuat data...
-                </td>
-              </tr>
+              <SkeletonRows
+                rows={10}
+                rowClassName="h-[45px]"
+                cellClassName="px-3 py-2.5 first:hidden first:sm:table-cell last:hidden last:md:table-cell"
+                cells={[
+                  <Skeleton className="mx-auto h-3 w-5" />,
+                  <Skeleton className="h-3 w-24" />,
+                  <Skeleton className="h-4 w-4/5" />,
+                  <div className="flex items-center gap-2">
+                    <Skeleton className="size-1.5 shrink-0 rounded-full" />
+                    <Skeleton className="h-4 w-full max-w-64" />
+                  </div>,
+                  <Skeleton className="h-3 w-3/5" />,
+                ]}
+              />
             )}
           </tbody>
         </table>

@@ -9,6 +9,8 @@ import DeactivateDialog from "../DeactivateDialog";
 import { referenceName } from "../../hooks/useReferences";
 import { STATUS_OPTIONS, useUsers } from "../../hooks/useUsers";
 import { rowNumber } from "../../../../utils/pagination";
+import { tableUi } from "../../../../components/common/Table/tableUi";
+import { Skeleton, SkeletonPill, SkeletonRows, SkeletonTitle } from "../../../../components/common/Skeleton/Skeleton";
 
 const Users = () => {
   const {
@@ -96,21 +98,21 @@ const Users = () => {
           </div>
 
           <div className="overflow-x-auto">
-            <table className={`w-full min-w-[820px] border-collapse text-left ${loading ? "opacity-60" : ""}`}>
-              <thead className="bg-neutral-bg">
-                <tr className="border-b border-neutral-line bg-neutral-soft text-xs font-semibold uppercase tracking-[0.04em] text-text-muted">
-                  <th className="w-14 px-4 py-3 text-center">No</th>
-                  <th className="px-4 py-3">Nama pengguna</th>
-                  <th className="px-4 py-3">Partner</th>
-                  <th className="px-4 py-3">Peran</th>
-                  <th className="px-4 py-3">Divisi</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="w-28 px-4 py-3 text-right">Aksi</th>
+            <table aria-busy={loading} className={`${tableUi.table} min-w-[820px] ${loading && users.length > 0 ? "opacity-60" : ""}`}>
+              <thead>
+                <tr className={`${tableUi.headRow} text-xs`}>
+                  <th className={`${tableUi.headCell} w-14 px-4 py-3 text-center`}>No</th>
+                  <th className={`${tableUi.headCell} px-4 py-3`}>Nama pengguna</th>
+                  <th className={`${tableUi.headCell} px-4 py-3`}>Partner</th>
+                  <th className={`${tableUi.headCell} px-4 py-3`}>Peran</th>
+                  <th className={`${tableUi.headCell} px-4 py-3`}>Divisi</th>
+                  <th className={`${tableUi.headCell} px-4 py-3`}>Status</th>
+                  <th className={`${tableUi.headCell} w-28 px-4 py-3 text-center`}>Aksi</th>
                 </tr>
               </thead>
               <tbody>
                 {users.map((user, index) => (
-                  <tr key={user.id} className="border-b border-neutral-line last:border-0 hover:bg-neutral-bg/60">
+                  <tr key={user.id} className={tableUi.row}>
                     <td className="px-4 py-3 text-center text-sm text-text-muted tabular-nums">{rowNumber(data?.meta, index)}</td>
                     <td className="px-4 py-3">
                       <p className="text-sm font-semibold text-text-default">{user.name}</p>
@@ -124,9 +126,9 @@ const Users = () => {
                         {user.is_active ? "Aktif" : "Nonaktif"}
                       </span>
                     </td>
-                    <td className="px-4 py-2 text-right">
+                    <td className="px-4 py-2 text-center">
                       {/* Dua slot tetap (ubah + status), jadi ikon sejajar di semua baris. */}
-                      <div className="flex justify-end gap-1">
+                      <div className="flex justify-center gap-1">
                         <RowAction icon={UserPen} label={`Ubah ${user.name}`} hint="Ubah" onClick={() => setDialog({ kind: "edit", user })} />
                         {user.is_active ? (
                           <RowAction
@@ -152,9 +154,21 @@ const Users = () => {
                   </tr>
                 )}
                 {loading && users.length === 0 && (
-                  <tr>
-                    <td colSpan={7} className="px-4 py-10 text-center text-sm text-text-muted">Memuat data...</td>
-                  </tr>
+                  <SkeletonRows
+                    rows={8}
+                    cells={[
+                      <Skeleton className="mx-auto h-4 w-5" />,
+                      <SkeletonTitle title="w-36" subtitle="w-48" />,
+                      <Skeleton className="h-4 w-10" />,
+                      <Skeleton className="h-4 w-24" />,
+                      <Skeleton className="h-4 w-24" />,
+                      <SkeletonPill />,
+                      <div className="flex justify-center gap-1">
+                        <Skeleton className="size-9 rounded-full" />
+                        <Skeleton className="size-9 rounded-full" />
+                      </div>,
+                    ]}
+                  />
                 )}
               </tbody>
             </table>

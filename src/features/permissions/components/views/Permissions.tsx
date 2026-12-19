@@ -10,7 +10,7 @@ import { toast } from "../../../../store";
 import { tabId, usePermissionsPage } from "../../hooks/usePermissionsPage";
 
 const Permissions = () => {
-  const { isMock, access, reference, ctx, error, tabs, tab, changeTab, ownModule, ownDomain, addingDomain, setAddingDomain, needsDomain } =
+  const { isMock, access, reference, ctx, error, loading, tabs, tab, changeTab, ownModule, ownDomain, addingDomain, setAddingDomain, needsDomain } =
     usePermissionsPage();
   // Penjelasan bagian aktif (berbeda untuk admin modul dan super admin) tampil di kepala kartu.
   const intro = tabs.find((t) => t.value === tab)?.description ?? "";
@@ -70,11 +70,11 @@ const Permissions = () => {
         <RegistryTabs tabs={tabs} active={tab} onChange={changeTab} panelId="registry-panel" />
       </div>
 
-      <div role="tabpanel" id="registry-panel" aria-labelledby={tabId(tab)} className="mt-3">
+      <div key={tab} role="tabpanel" id="registry-panel" aria-labelledby={tabId(tab)} className="mt-3 animate-muncul motion-reduce:animate-none">
         {tab === "permissions" && <PermissionsTab access={access} reference={reference} ctx={ctx} intro={intro} />}
-        {tab === "domains" && <DomainsTab access={access} reference={reference} ctx={ctx} intro={intro} />}
-        {tab === "actions" && <ActionsTab access={access} reference={reference} ctx={ctx} intro={intro} />}
-        {tab === "modules" && <ModulesTab reference={reference} intro={intro} />}
+        {tab === "domains" && <DomainsTab access={access} reference={reference} ctx={ctx} intro={intro} loading={loading} />}
+        {tab === "actions" && <ActionsTab access={access} reference={reference} ctx={ctx} intro={intro} loading={loading} />}
+        {tab === "modules" && <ModulesTab reference={reference} intro={intro} loading={loading} />}
       </div>
 
       {addingDomain && (

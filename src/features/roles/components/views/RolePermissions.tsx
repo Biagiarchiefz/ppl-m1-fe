@@ -1,6 +1,7 @@
 import { Link, useParams } from "react-router";
 import Alert from "../../../../components/common/Alert/Alert";
 import RolePermissionEditor from "../RolePermissionEditor";
+import RolePermissionsSkeleton from "../RolePermissionsSkeleton";
 import { useRolePermissionsPage } from "../../hooks/useRolePermissionEditor";
 
 // /admin/roles/:id/permissions: memuat peran, katalog hak akses, dan hak akses peran,
@@ -20,7 +21,7 @@ const RolePermissions = () => {
     );
   }
   if (page.loading || !page.role || page.initial === null) {
-    return <p className="py-10 text-center text-sm text-text-muted">Memuat hak akses peran...</p>;
+    return <RolePermissionsSkeleton />;
   }
   return <RolePermissionEditor role={page.role} permissions={page.permissions} initial={page.initial} moduleNames={page.moduleNames} />;
 };

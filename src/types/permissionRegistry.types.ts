@@ -151,19 +151,22 @@ export interface RegistryTabItem {
   badge: { count: number; label: string } | null;
 }
 
+/** Keputusan super admin atas ajuan (hak akses atau aksi kustom). */
+export type ReviewDecision = "approve" | "reject";
+
 export type PermissionDialog =
   | { kind: "create" }
   | { kind: "import" }
   | { kind: "edit"; permission: RegisteredPermission }
   | { kind: "delete"; permission: RegisteredPermission }
-  | { kind: "review"; permission: RegisteredPermission; decision: "approve" | "reject" }
+  | { kind: "review"; permission: RegisteredPermission }
   | null;
 
 export type DomainDialog = { kind: "create" } | { kind: "toggle"; domain: PermissionDomainRecord } | null;
 
 export type ActionDialog =
   | { kind: "propose"; resubmit?: PermissionActionRecord } // resubmit = ajukan ulang aksi yang ditolak
-  | { kind: "review"; action: PermissionActionRecord; decision: "approve" | "reject" }
+  | { kind: "review"; action: PermissionActionRecord }
   | null;
 
 export type ModuleDialog = { kind: "create" } | { kind: "edit"; module: PermissionModule } | null;

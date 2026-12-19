@@ -2,6 +2,7 @@ import { ArrowRight, History } from "lucide-react";
 import { Link } from "react-router";
 import { AUDIT_ACTIONS } from "../../audit/constants";
 import { formatDateTime } from "../../../utils/formatDate";
+import { Skeleton } from "../../../components/common/Skeleton/Skeleton";
 import type { AuditLog } from "../../../types";
 
 interface RecentActivityProps {
@@ -28,11 +29,15 @@ const RecentActivity = ({ logs, loading }: RecentActivityProps) => (
     </div>
 
     {loading ? (
-      <ul aria-hidden className="mt-3 space-y-3">
-        {[0, 1, 2, 3].map((i) => (
-          <li key={i} className="flex items-center gap-3">
-            <span className="size-8 shrink-0 animate-pulse rounded-full bg-neutral-recessed" />
-            <span className="h-4 flex-1 animate-pulse rounded bg-neutral-recessed" />
+      // Sama dengan baris asli: avatar bulat + nama/aktivitas + waktu, dipisah garis tipis.
+      <ul aria-hidden className="mt-3 divide-y divide-neutral-line-soft">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <li key={i} className="flex items-start gap-3 py-2.5">
+            <Skeleton className="mt-0.5 size-8 shrink-0 rounded-full" />
+            <div className="min-w-0 flex-1">
+              <Skeleton className="h-4 w-3/5 max-w-72" />
+              <Skeleton className="mt-2 h-3 w-28" />
+            </div>
           </li>
         ))}
       </ul>

@@ -9,7 +9,7 @@ export const ContractIssues = ({ issues }: { issues: ContractIssue[] }) => {
       {issues.map((issue) => {
         const Icon = issue.level === "error" ? CircleAlert : TriangleAlert;
         return (
-          <li key={issue.message} className={`flex items-start gap-1.5 text-xs leading-5 ${issue.level === "error" ? "text-danger" : "text-warning"}`}>
+          <li key={issue.message} className={`flex animate-muncul items-start gap-1.5 text-xs leading-5 motion-reduce:animate-none ${issue.level === "error" ? "text-danger" : "text-warning"}`}>
             <Icon size={14} strokeWidth={1.5} aria-hidden className="mt-0.5 shrink-0" />
             <span>{issue.message}</span>
           </li>

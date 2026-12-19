@@ -3,6 +3,7 @@ import { Globe } from "lucide-react";
 import { Controller } from "react-hook-form";
 import Modal, { ModalFooter } from "../../../components/common/Modal/Modal";
 import Input from "../../../components/common/Input/Input";
+import Textarea from "../../../components/common/Textarea/Textarea";
 import Select, { type SelectOption } from "../../../components/common/Select/Select";
 import Button from "../../../components/common/Button/Button";
 import Alert from "../../../components/common/Alert/Alert";
@@ -34,7 +35,7 @@ export const DomainInlineForm = ({ module, ctx, onCreated, onCancel }: DomainInl
   }
 
   return (
-    <div onKeyDown={onKeyDown} className="flex flex-col gap-3 rounded-card border border-brand-accent/40 bg-brand-primary-soft/40 p-3 sm:col-span-2">
+    <div onKeyDown={onKeyDown} className="flex animate-muncul flex-col gap-3 rounded-card motion-reduce:animate-none border border-brand-accent/40 bg-brand-primary-soft/40 p-3 sm:col-span-2">
       <p className="text-xs font-semibold tracking-wide text-text-strong uppercase">Domain baru untuk modul {module}</p>
       {error && <Alert>{error}</Alert>}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -107,7 +108,15 @@ export const DomainFormModal = ({ ownModule, moduleOptions, ctx, onClose, onSave
         />
         <ContractIssues issues={warnings} />
         <Input label="Nama domain" id="domain-name" placeholder="mis. Logistik & Pengiriman" error={errors.name?.message} {...register("name")} />
-        <Input label="Cakupan fungsi (opsional)" id="domain-description" placeholder="mis. Pengiriman, gudang, dan pelacakan barang" error={errors.description?.message} {...register("description")} />
+        <Textarea
+          label="Cakupan fungsi (opsional)"
+          id="domain-description"
+          rows={3}
+          placeholder="mis. Pengiriman, gudang, dan pelacakan barang dari unit usaha ke pelanggan."
+          error={errors.description?.message}
+          hint="Jelaskan proses bisnis apa saja yang masuk domain ini. Tekan Enter untuk baris baru."
+          {...register("description")}
+        />
         <ModalFooter>
           <Button type="button" variant="secondary" onClick={onClose}>
             Batal

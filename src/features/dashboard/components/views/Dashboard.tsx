@@ -1,6 +1,6 @@
 import { ArrowRight, FolderTree, Shield, UserCheck, Users } from "lucide-react";
 import { Link } from "react-router";
-import hubBanner from "../../../../assets/dashboard/hub-banner.svg";
+import { DASHBOARD_PHOTO, unsplashSrcSet, unsplashUrl } from "../../../../utils/unsplash";
 import StatCard from "../StatCard";
 import RecentActivity from "../RecentActivity";
 import UserStatusBar from "../UserStatusBar";
@@ -13,14 +13,18 @@ const Dashboard = () => {
   return (
     <>
       <div className="space-y-4">
-        {/* Pita biru tua: satu-satunya momen gelap di halaman ini. */}
-        <section className="relative overflow-hidden rounded-card bg-band px-5 py-6 sm:px-7 sm:py-7">
+        {/* Banner foto (Unsplash) + gradien biru tua dari kiri agar teks tetap terbaca.
+            Bila foto gagal dimuat, latar bg-band tetap tampil. */}
+        <section className="relative overflow-hidden rounded-card bg-band px-5 py-6 sm:px-7 sm:py-8">
           <img
-            src={hubBanner}
+            src={unsplashUrl(DASHBOARD_PHOTO.id, 1200)}
+            srcSet={unsplashSrcSet(DASHBOARD_PHOTO.id)}
+            sizes="(min-width: 1024px) 1100px, 100vw"
             alt=""
             aria-hidden
-            className="pointer-events-none absolute -right-10 -bottom-6 hidden w-[340px] max-w-none opacity-90 sm:block"
+            className="pointer-events-none absolute inset-0 size-full object-cover object-[center_35%]"
           />
+          <span aria-hidden className="absolute inset-0 bg-linear-to-r from-band-deep via-band-deep/85 to-band-deep/35" />
           <div className="relative max-w-xl">
             <p className="text-xs font-semibold tracking-[0.06em] text-brand-light uppercase">{todayLabel}</p>
             <h1 className="mt-2 text-2xl leading-tight font-medium text-text-on-dark sm:text-[28px]">
@@ -50,7 +54,7 @@ const Dashboard = () => {
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <RecentActivity logs={data?.recentLogs ?? null} loading={loading} />
           <div className="flex min-w-0 flex-col gap-3">
-            <UserStatusBar total={data?.totalUsers ?? null} active={data?.activeUsers ?? null} />
+            <UserStatusBar total={data?.totalUsers ?? null} active={data?.activeUsers ?? null} loading={loading} />
             <QuickLinks />
           </div>
         </div>

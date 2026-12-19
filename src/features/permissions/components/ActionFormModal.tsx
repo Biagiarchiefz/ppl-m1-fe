@@ -2,6 +2,7 @@ import { Zap } from "lucide-react";
 import { Controller } from "react-hook-form";
 import Modal, { ModalFooter } from "../../../components/common/Modal/Modal";
 import Input from "../../../components/common/Input/Input";
+import Textarea from "../../../components/common/Textarea/Textarea";
 import Select, { type SelectOption } from "../../../components/common/Select/Select";
 import Button from "../../../components/common/Button/Button";
 import Alert from "../../../components/common/Alert/Alert";
@@ -59,11 +60,12 @@ const ActionFormModal = ({ ownModule, moduleOptions, ctx, resubmit, onClose, onS
         />
         <ContractIssues issues={warnings} />
         {resubmit && (
-          <p className="text-xs text-text-muted">
-            Arti sebelumnya: <span className="text-text-default">{resubmit.description}</span>
-          </p>
+          <div className="rounded-field border border-neutral-line bg-neutral-bg px-3 py-2">
+            <p className="text-xs font-medium text-text-subtle">Arti sebelumnya (ditolak)</p>
+            <p className="mt-0.5 text-sm leading-6 whitespace-pre-line text-text-default">{resubmit.description}</p>
+          </div>
         )}
-        <Input label="Arti aksi" id="action-description" placeholder="mis. Memberangkatkan barang ke kurir" error={errors.description?.message} {...register("description")} />
+        <Textarea label="Arti aksi" id="action-description" rows={2} placeholder="mis. Memberangkatkan barang ke kurir" error={errors.description?.message} hint="Jelaskan arti umumnya, bukan alur modul Anda, karena aksi ini bisa dipakai modul lain." {...register("description")} />
         <ModalFooter>
           <Button type="button" variant="secondary" onClick={onClose}>
             Batal

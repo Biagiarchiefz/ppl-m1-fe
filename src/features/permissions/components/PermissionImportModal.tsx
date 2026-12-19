@@ -8,6 +8,7 @@ import { usePermissionImport } from "../hooks/usePermissionImport";
 import { hasError } from "../contract";
 import type { RegistryContext, RegistryReference } from "../../../types";
 import type { RegistryAccess } from "../hooks/useRegistry";
+import { tableUi } from "../../../components/common/Table/tableUi";
 
 interface PermissionImportModalProps {
   access: RegistryAccess;
@@ -113,17 +114,17 @@ const PermissionImportModal = ({ access, reference, ctx, onClose, onSaved }: Per
             {entries.length > 0 && (
               <div className="overflow-hidden rounded-card border border-neutral-line">
                 <div className="max-h-72 overflow-auto">
-                  <table className="w-full min-w-[560px] border-collapse text-left">
-                    <thead className="sticky top-0 bg-neutral-soft">
-                      <tr className="border-b border-neutral-line text-xs font-semibold uppercase tracking-[0.04em] text-text-muted">
-                        <th className="w-12 px-3 py-2 text-center">#</th>
-                        <th className="px-3 py-2">Slug &amp; nama</th>
-                        <th className="px-3 py-2">Hasil validasi</th>
+                  <table className={`${tableUi.table} min-w-[560px]`}>
+                    <thead className="sticky top-0 z-10 bg-neutral-surface">
+                      <tr className={`${tableUi.headRow} text-xs`}>
+                        <th className={`${tableUi.headCell} w-12 px-3 py-2 text-center`}>#</th>
+                        <th className={`${tableUi.headCell} px-3 py-2`}>Slug &amp; nama</th>
+                        <th className={`${tableUi.headCell} px-3 py-2`}>Hasil validasi</th>
                       </tr>
                     </thead>
                     <tbody>
                       {entries.map(({ index, entry, issues }) => (
-                        <tr key={index} className={`border-b border-neutral-line align-top last:border-0 ${hasError(issues) ? "bg-danger-soft/30" : ""}`}>
+                        <tr key={index} className={`${tableUi.row} align-top ${hasError(issues) ? "bg-danger-soft/30" : ""}`}>
                           <td className="px-3 py-2.5 text-center text-xs text-text-muted tabular-nums">{index + 1}</td>
                           <td className="px-3 py-2.5">
                             <p className="font-mono text-xs break-all text-text-strong">{entry.slug || <em className="text-text-subtle">(slug kosong)</em>}</p>

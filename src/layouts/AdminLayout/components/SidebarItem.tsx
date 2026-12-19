@@ -7,9 +7,16 @@ interface SidebarItemProps {
   collapsed: boolean;
 }
 
+// Menu aktif: latar lembut + border kiri penuh (border-l) berwarna brand. Karena kotak menu
+// membulat (rounded-lg), border kiri ikut melengkung dan meruncing hingga hilang di kedua
+// ujungnya. Menu tidak aktif memakai border transparan dengan tebal sama agar isi tidak bergeser.
 function linkClass(collapsed: boolean, isActive: boolean) {
-  return `relative flex min-h-10 items-center gap-3 rounded-lg text-sm font-medium efek-tekan ${collapsed ? "justify-center px-0" : "px-3"} ${
-    isActive ? "bg-brand-primary-soft text-link" : "text-text-muted hover:bg-neutral-recessed hover:text-text-strong"
+  return `relative flex min-h-10 items-center gap-3 rounded-lg border-l-[3px] text-sm font-medium efek-tekan ${
+    collapsed ? "justify-center px-0" : "pr-3 pl-[9px]"
+  } ${
+    isActive
+      ? "border-brand-primary bg-brand-primary-soft text-link"
+      : "border-transparent text-text-muted hover:bg-neutral-recessed hover:text-text-strong"
   }`;
 }
 

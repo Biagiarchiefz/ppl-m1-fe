@@ -1,6 +1,6 @@
 // Foto ilustrasi dari Unsplash (Unsplash License: bebas dipakai, atribusi tidak wajib).
 // Sumber dicatat di sini agar mudah diganti. Bila foto gagal dimuat, latar biru tua
-// dan ilustrasi SVG di bawahnya tetap tampil.
+// di bawahnya tetap tampil sehingga teks tetap terbaca.
 
 export interface UnsplashPhoto {
   id: string;
@@ -11,6 +11,12 @@ export interface UnsplashPhoto {
 export const AUTH_PHOTO: UnsplashPhoto = {
   id: "1497366216548-37526070297c",
   alt: "Lorong kantor modern dengan dinding biru tua dan pantri",
+};
+
+// Tim bekerja bersama di meja dengan laptop (banner dashboard admin).
+export const DASHBOARD_PHOTO: UnsplashPhoto = {
+  id: "1522071820081-009f0129c71c",
+  alt: "Tim bekerja bersama di depan laptop",
 };
 
 export function unsplashUrl(id: string, width: number): string {

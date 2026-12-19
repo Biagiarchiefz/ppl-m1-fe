@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes } from "react";
 
-type ButtonVariant = "primary" | "secondary" | "subtle" | "danger" | "ghost";
+type ButtonVariant = "primary" | "secondary" | "subtle" | "danger" | "dangerOutline" | "ghost";
 type ButtonSize = "sm" | "md";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -20,6 +20,8 @@ const variantClasses: Record<Exclude<ButtonVariant, "ghost">, string> = {
   secondary: "border border-neutral-line-strong bg-neutral-surface text-text-default hover:bg-neutral-soft",
   subtle: "text-text-default hover:bg-neutral-recessed",
   danger: "bg-danger text-white hover:bg-danger/90 dark:text-neutral-bg",
+  // Aksi berbahaya yang bukan tombol utama (mis. Tolak di samping Setujui).
+  dangerOutline: "border border-danger/50 bg-neutral-surface text-danger hover:border-danger hover:bg-danger-soft",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {

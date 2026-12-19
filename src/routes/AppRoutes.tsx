@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 import { createBrowserRouter, createRoutesFromElements, Navigate, Outlet, Route, RouterProvider } from "react-router";
-import PageLoader from "../components/common/PageLoader/PageLoader";
+import RouteFallback from "./RouteFallback";
 import ProtectedRoute from "./ProtectedRoute";
 import { homePath } from "./homePath";
 import { M1_PERMISSIONS } from "../config/access";
@@ -19,9 +19,9 @@ const PermissionsPage = lazy(() => import("../pages/Admin/PermissionsPage"));
 const DivisionsPage = lazy(() => import("../pages/Admin/DivisionsPage"));
 const AuditLogsPage = lazy(() => import("../pages/Admin/AuditLogsPage"));
 
-// Satu Suspense untuk semua halaman lazy.
+// Satu Suspense untuk semua halaman lazy; fallback-nya menyesuaikan jenis halaman (RouteFallback).
 const RootLayout = () => (
-  <Suspense fallback={<PageLoader />}>
+  <Suspense fallback={<RouteFallback />}>
     <Outlet />
   </Suspense>
 );

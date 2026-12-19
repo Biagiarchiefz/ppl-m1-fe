@@ -2,6 +2,7 @@ import { CircleCheck, KeyRound, Plus } from "lucide-react";
 import { Controller } from "react-hook-form";
 import Modal, { ModalFooter } from "../../../components/common/Modal/Modal";
 import Input from "../../../components/common/Input/Input";
+import Textarea from "../../../components/common/Textarea/Textarea";
 import Select from "../../../components/common/Select/Select";
 import Combobox from "../../../components/common/Combobox/Combobox";
 import Button from "../../../components/common/Button/Button";
@@ -172,7 +173,7 @@ const PermissionFormModal = ({ permission, access, reference, ctx, onClose, onSa
             />
 
             {f.newAction && (
-              <div className="sm:col-span-2">
+              <div className="animate-muncul motion-reduce:animate-none sm:col-span-2">
                 <Input label="Arti aksi kustom" id="perm-action-desc" placeholder="mis. Memberangkatkan barang ke kurir" error={errors.actionDescription?.message} hint="Dibaca super admin saat menyetujui aksi ini." {...register("actionDescription")} />
               </div>
             )}
@@ -188,7 +189,15 @@ const PermissionFormModal = ({ permission, access, reference, ctx, onClose, onSa
               </button>
             )}
           </div>
-          <Input label="Deskripsi" id="perm-description" placeholder="Penjelasan fungsi hak akses, mis. Melakukan verifikasi data vendor" error={errors.description?.message} {...register("description")} />
+          <Textarea
+            label="Deskripsi"
+            id="perm-description"
+            rows={4}
+            placeholder="mis. Admin modul memverifikasi data vendor yang baru mendaftar, lalu mengubah statusnya menjadi terverifikasi."
+            error={errors.description?.message}
+            hint="Tulis siapa yang memakai, apa yang bisa dilakukan, dan dampaknya. Tekan Enter untuk baris baru."
+            {...register("description")}
+          />
         </FormSection>
 
         <ModalFooter>

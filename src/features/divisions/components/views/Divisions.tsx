@@ -5,6 +5,8 @@ import DivisionFormModal from "../DivisionFormModal";
 import { useDivisions } from "../../hooks/useDivisions";
 import { formatDate } from "../../../../utils/formatDate";
 import { rowNumber } from "../../../../utils/pagination";
+import { tableUi } from "../../../../components/common/Table/tableUi";
+import { Skeleton, SkeletonPill, SkeletonRows, SkeletonTitle } from "../../../../components/common/Skeleton/Skeleton";
 
 const Divisions = () => {
   const { setPage, data, divisions, error, loading, dialog, setDialog, closeDialog, onSaved } = useDivisions();
@@ -26,18 +28,18 @@ const Divisions = () => {
 
         <section className="mt-6 overflow-hidden rounded-card border border-neutral-line bg-neutral-surface shadow-card">
           <div className="overflow-x-auto">
-            <table className={`w-full min-w-[600px] border-collapse text-left ${loading ? "opacity-60" : ""}`}>
-              <thead className="bg-neutral-bg">
-                <tr className="border-b border-neutral-line bg-neutral-soft text-xs font-semibold uppercase tracking-[0.04em] text-text-muted">
-                  <th className="w-14 px-4 py-3 text-center">No</th>
-                  <th className="px-4 py-3">Divisi</th>
-                  <th className="px-4 py-3">Dibuat</th>
-                  <th className="px-4 py-3">Status</th>
+            <table aria-busy={loading} className={`${tableUi.table} min-w-[600px] ${loading && divisions.length > 0 ? "opacity-60" : ""}`}>
+              <thead>
+                <tr className={`${tableUi.headRow} text-xs`}>
+                  <th className={`${tableUi.headCell} w-14 px-4 py-3 text-center`}>No</th>
+                  <th className={`${tableUi.headCell} px-4 py-3`}>Divisi</th>
+                  <th className={`${tableUi.headCell} px-4 py-3`}>Dibuat</th>
+                  <th className={`${tableUi.headCell} px-4 py-3`}>Status</th>
                 </tr>
               </thead>
               <tbody>
                 {divisions.map((d, index) => (
-                  <tr key={d.id} className="border-b border-neutral-line last:border-0">
+                  <tr key={d.id} className={tableUi.row}>
                     <td className="px-4 py-3 text-center text-sm text-text-muted tabular-nums">{rowNumber(data?.meta, index)}</td>
                     <td className="px-4 py-3">
                       <p className="text-sm font-semibold text-text-default">{d.name}</p>
@@ -53,6 +55,17 @@ const Divisions = () => {
                 ))}
                 {!loading && divisions.length === 0 && (
                   <tr><td colSpan={4} className="px-4 py-10 text-center text-sm text-text-muted">Belum ada divisi. Tambahkan divisi pertama.</td></tr>
+                )}
+                {loading && divisions.length === 0 && (
+                  <SkeletonRows
+                    rows={5}
+                    cells={[
+                      <Skeleton className="mx-auto h-4 w-5" />,
+                      <SkeletonTitle title="w-32" subtitle="w-20" />,
+                      <Skeleton className="h-4 w-24" />,
+                      <SkeletonPill />,
+                    ]}
+                  />
                 )}
               </tbody>
             </table>

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { PermissionMatrixDomain } from "../../../types";
+import { tableUi } from "../../../components/common/Table/tableUi";
 
 interface PermissionMatrixProps {
   domain: PermissionMatrixDomain;
@@ -44,12 +45,12 @@ const PermissionMatrix = ({ domain, isSelected, onToggle, onToggleMany, selected
       </header>
 
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-left">
+        <table className={tableUi.table}>
           <thead>
-            <tr className="border-b border-neutral-line bg-neutral-soft text-[11px] font-semibold tracking-[0.04em] text-text-muted">
-              <th className="sticky left-0 z-10 min-w-44 bg-neutral-soft py-2 pr-3 pl-4 uppercase">Entitas</th>
+            <tr className={`${tableUi.headRow} text-[11px]`}>
+              <th className={`${tableUi.headCell} sticky left-0 z-10 min-w-44 py-2 pr-3 pl-4`}>Entitas</th>
               {domain.actions.map((action) => (
-                <th key={action} className="min-w-20 px-2 py-2 text-center font-mono font-medium normal-case">
+                <th key={action} className={`${tableUi.headCell} min-w-20 px-2 py-2 text-center font-mono font-medium normal-case`}>
                   {action}
                 </th>
               ))}
@@ -60,7 +61,7 @@ const PermissionMatrix = ({ domain, isSelected, onToggle, onToggleMany, selected
               const codes = Object.values(row.cells).map((p) => p.code);
               const count = codes.filter(isSelected).length;
               return (
-                <tr key={row.entity} className="border-b border-neutral-line last:border-0 hover:bg-neutral-bg/60">
+                <tr key={row.entity} className={tableUi.row}>
                   <th scope="row" className="sticky left-0 z-10 bg-neutral-surface py-2 pr-3 pl-4 font-normal">
                     <label className="flex cursor-pointer items-center gap-2.5">
                       <TriStateCheckbox
