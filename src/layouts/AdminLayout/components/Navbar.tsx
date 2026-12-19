@@ -1,4 +1,5 @@
-import { ChevronRight, Menu } from "lucide-react";
+import { Menu } from "lucide-react";
+import Breadcrumb from "../../../components/common/Breadcrumb/Breadcrumb";
 import Logo from "../../../components/common/Logo/Logo";
 import ThemeToggle from "../../../components/common/ThemeToggle/ThemeToggle";
 import ProfileMenu from "../../../features/auth/components/ProfileMenu";
@@ -37,15 +38,7 @@ const Navbar = ({ user, page, drawerOpen, onOpenDrawer, onLogout }: NavbarProps)
       </span>
 
       {/* Desktop: breadcrumb halaman aktif. */}
-      {page && (
-        <nav aria-label="Lokasi halaman" className="hidden min-w-0 items-center gap-1.5 text-sm lg:flex">
-          <span className="text-text-subtle">{page.section}</span>
-          <ChevronRight size={14} strokeWidth={1.5} aria-hidden className="shrink-0 text-text-subtle" />
-          <span aria-current="page" className="truncate font-medium text-text-strong">
-            {page.label}
-          </span>
-        </nav>
-      )}
+      {page && <Breadcrumb ariaLabel="Lokasi halaman" className="hidden lg:block" items={[{ label: page.section }, { label: page.label }]} />}
 
       <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
         <ThemeToggle />

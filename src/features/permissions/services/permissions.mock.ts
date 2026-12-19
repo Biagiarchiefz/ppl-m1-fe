@@ -323,8 +323,12 @@ export async function proposeAction(input: ProposeActionInput): Promise<Permissi
   const problem = firstError(newActionIssues(input.code, { actions: actionRecords(db) }));
   if (problem) throw validationError({ code: problem });
   if (input.description.trim() === "") throw validationError({ description: "Arti aksi wajib diisi" });
-  const action: StoredAction = { code: input.code, description: input.description.trim(), module: input.module, status: "pending" };
-  db.actions.push(action);
+  // Aksi yang pernah ditolak diajukan ulang: status kembali pending dan deskripsinya diganti.
+  const rejected = db.actions.find((a) => a.code === input.code && a.status === "rejected");
+  const action: StoredAction = rejected ?? { code: input.code, description: "", module: input.module, status: "pending" };
+  action.description = input.description.trim();
+  action.status = "pending";
+  if (!rejected) db.actions.push(action);
   save(db);
   return { ...action, is_standard: false, permission_count: 0 };
 }

@@ -2,13 +2,13 @@ import { Plus, ShieldCheck } from "lucide-react";
 import Alert from "../../../../components/common/Alert/Alert";
 import Pagination from "../../../../components/common/Pagination/Pagination";
 import RoleFormModal from "../RoleFormModal";
-import RowAction from "../../../../components/common/RowAction/RowAction";
-import { useRoles } from "../../hooks/useRoles";
+import { Link } from "react-router";
+import { rolePermissionsPath, useRoles } from "../../hooks/useRoles";
 import { formatDate } from "../../../../utils/formatDate";
 import { rowNumber } from "../../../../utils/pagination";
 
 const Roles = () => {
-  const { setPage, data, roles, error, loading, permissions, dialog, setDialog, closeDialog, onSaved } = useRoles();
+  const { setPage, data, roles, error, loading, dialog, setDialog, closeDialog, onCreated } = useRoles();
 
   return (
     <>
@@ -53,8 +53,13 @@ const Roles = () => {
                       </span>
                     </td>
                     <td className="px-4 py-2.5 text-right">
-                      {/* Satu-satunya aksi: ikon + teks agar maknanya langsung jelas. */}
-                      <RowAction icon={ShieldCheck} label="Atur hak akses" showLabel onClick={() => setDialog({ kind: "edit", role })} />
+                      {/* Satu-satunya aksi: tautan ke halaman atur hak akses (gaya sama dengan RowAction berlabel). */}
+                      <Link
+                        to={rolePermissionsPath(role.id)}
+                        className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-neutral-line px-3 text-sm font-medium text-text-default efek-tekan hover:bg-brand-primary-soft hover:text-link"
+                      >
+                        <ShieldCheck size={16} strokeWidth={1.5} aria-hidden /> Atur hak akses
+                      </Link>
                     </td>
                   </tr>
                 ))}
@@ -68,9 +73,7 @@ const Roles = () => {
         </section>
       </div>
 
-      {dialog && (
-        <RoleFormModal role={dialog.kind === "edit" ? dialog.role : null} permissions={permissions} onClose={closeDialog} onSaved={onSaved} />
-      )}
+      {dialog && <RoleFormModal onClose={closeDialog} onCreated={onCreated} />}
     </>
   );
 };

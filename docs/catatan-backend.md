@@ -3,12 +3,13 @@
 > **Untuk:** tim backend M1  
 > **Dari:** tim frontend M1  
 > **Acuan:** [`docs/kontrak-standar-fitur-hak-akses.md`](./kontrak-standar-fitur-hak-akses.md) (Kontrak Standar Slug RBAC **v1.2**) dan spesifikasi backend saat ini (`openapi.yaml` v1.1.0)  
-> **Status frontend:** UI sudah jadi dan berjalan memakai **backend tiruan (mock)** di browser. Begitu endpoint di dokumen ini tersedia, frontend cukup mematikan mock (`VITE_PERMISSION_MOCK=false`).
+> **Status (19 Desember 2026):** backend `openapi.yaml` **v1.4.0** sudah menyediakan semua endpoint registry, dan frontend memakai backend asli. Hal yang masih terbuka ada di [Bagian 0](#0-status-implementasi-backend-v140).
 
 ---
 
 ## Daftar isi
 
+0. [Status implementasi backend v1.4.0](#0-status-implementasi-backend-v140)
 1. [Ringkasan singkat](#1-ringkasan-singkat)
 2. [Latar belakang dan alur bisnis](#2-latar-belakang-dan-alur-bisnis)
 3. [Perubahan pada yang sudah ada](#3-perubahan-pada-yang-sudah-ada)
@@ -22,6 +23,34 @@
 11. [Pertanyaan yang perlu diputuskan bersama](#11-pertanyaan-yang-perlu-diputuskan-bersama)
 12. [Urutan pengerjaan dan checklist](#12-urutan-pengerjaan-dan-checklist)
 13. [Lampiran: lokasi kode frontend](#13-lampiran-lokasi-kode-frontend)
+
+---
+
+## 0. Status implementasi backend v1.4.0
+
+Dicek terhadap `https://ppl-m1-be.vercel.app/openapi.yaml` (v1.4.0) pada 19 Desember 2026. Semua endpoint registry yang diusulkan di Bagian 7 sudah tersedia dan dipakai frontend.
+
+### 0.1 Endpoint yang dipakai frontend
+
+| Endpoint | Catatan |
+|---|---|
+| `GET /me` | Mengirim `module` dan `permissions`. |
+| `GET /permissions`, `POST /roles`, `GET`/`PUT /roles/{id}/permissions` | Memakai slug registry berstatus `approved`. |
+| `GET /permission-registry/reference` | |
+| `GET`/`POST /permission-registry/permissions` | Ajuan admin modul selalu `pending`. Aksi kustom `rejected` ditolak 422. |
+| `PATCH`/`DELETE /permission-registry/permissions/{slug}` | Baru di v1.4.0. Hak akses `rejected` dihapus lalu didaftarkan ulang. |
+| `POST /permission-registry/permissions/{slug}/approve\|reject` | |
+| `POST /permission-registry/actions` | Baru di v1.4.0. Aksi `rejected` boleh diajukan ulang: status kembali `pending`, deskripsi diganti. |
+| `POST /permission-registry/actions/{code}/approve\|reject` | Menyetujui aksi tidak ikut menyetujui hak akses. |
+| `POST /permission-registry/domains`, `PATCH /permission-registry/domains/{code}/status` | Status domain baru di v1.4.0. Satu modul satu domain. |
+| `POST /permission-registry/modules`, `PATCH /permission-registry/modules/{code}` | |
+
+Aturan yang berubah dari catatan awal dan sudah diikuti frontend: aksi kustom yang ditolak **tidak lagi final**. Modul pengusul bisa mengajukannya ulang dari tab Aksi (tombol "Ajukan ulang") dengan arti yang lebih jelas.
+
+### 0.2 Masih terbuka
+
+- **Divisi akun tidak bisa dikosongkan.** `POST /users` menerima `division` kosong atau `null`, tetapi `PATCH /users/{id}` masih memakai pola kode untuk `division`, sehingga string kosong ditolak dan `null` tidak tercantum. Kalau divisi memang opsional, izinkan `division: null` di `PATCH` untuk mencabut divisi. Saat ini frontend tidak mengirim `division` bila kosong.
+- **Paginasi `/permissions`.** `per_page` maksimal 100. Frontend mengambil semua halaman untuk form peran. Tidak ada perubahan yang perlu dilakukan; mohon `meta.total_pages` tetap dikirim.
 
 ---
 
@@ -604,7 +633,7 @@ Efek penangguhan: modul pemilik **tidak bisa mendaftarkan hak akses baru** di do
 Domain:        active ⇄ suspended                    (super admin)
 
 Aksi kustom:   pending ──approve──▶ approved
-                  └─────reject────▶ rejected          (final, tidak bisa diusulkan ulang)
+                  └─────reject────▶ rejected ──POST /actions (ajukan ulang)──▶ pending
 
 Hak akses:     didaftarkan dengan aksi standar / kustom approved ─▶ approved
                didaftarkan dengan aksi kustom pending / baru     ─▶ pending
@@ -688,7 +717,7 @@ Registry ini menentukan siapa boleh melakukan apa di seluruh platform, jadi jeja
 2. **Katalog untuk form peran (3.3 poin 3):** naikkan `per_page` atau buat endpoint `assignable` tanpa paginasi?
 3. **Hak akses berdimensi tenant/partner.** Peran sudah punya `partner_id`, tapi slug di JWT bersifat global. Kalau pengguna boleh `billing.invoice.view` di partner A tapi tidak di partner B, kontrak saat ini belum bisa menyatakannya. Untuk MVP kita anggap global; perlu dibahas sebelum dipakai modul yang multi-partner.
 4. **Domain ditangguhkan:** apakah hak akses yang sudah ada ikut dikeluarkan dari JWT? Saat ini kami usulkan **tidak** (hanya memblokir pendaftaran baru) agar modul yang sedang berjalan tidak tiba-tiba rusak.
-5. **Aksi yang ditolak** bersifat final (tidak bisa diusulkan ulang dengan kode sama). Setuju, atau perlu fitur "ajukan ulang"?
+5. ~~**Aksi yang ditolak** bersifat final?~~ **Diputuskan (v1.4.0):** aksi yang ditolak boleh diajukan ulang lewat `POST /actions` dengan arti baru.
 6. **Kontrak v1.2 sudah terbit** ([`kontrak-standar-fitur-hak-akses.md`](./kontrak-standar-fitur-hak-akses.md)). Mohon dicek; kalau backend menemukan aturan yang sulit diterapkan, kita revisi bersama sebelum dibagikan ke tim modul lain.
 
 ---

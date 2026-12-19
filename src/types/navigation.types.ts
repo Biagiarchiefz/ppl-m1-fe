@@ -27,3 +27,9 @@ export interface ActivePage {
   section: string;
   label: string;
 }
+
+/** Satu langkah breadcrumb; `to` kosong = halaman saat ini atau label tanpa tautan. */
+export interface BreadcrumbItem {
+  label: string;
+  to?: string;
+}

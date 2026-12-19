@@ -1,15 +1,20 @@
 import { useEffect, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { listPermissions, listRoles, roleKeys } from "../services/roles.service";
+import { useNavigate } from "react-router";
+import { listRoles, roleKeys } from "../services/roles.service";
 import { errorMessage } from "../../../services/api";
-import type { RoleDialog } from "../../../types";
+import type { Role, RoleDialog } from "../../../types";
 import { toast } from "../../../store";
 import { PAGE_SIZE } from "../../../utils/pagination";
 
-// Peran global platform (partner_id NULL) dan katalog izin.
+/** Alamat halaman atur hak akses peran. */
+export const rolePermissionsPath = (id: number) => `/admin/roles/${id}/permissions`;
+
+// Peran global platform (partner_id NULL). Hak akses tiap peran diatur di halaman sendiri.
 export function useRoles() {
   const [page, setPage] = useState(1);
   const [dialog, setDialog] = useState<RoleDialog>(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     document.title = "Peran & Hak Akses";
@@ -22,16 +27,11 @@ export function useRoles() {
   });
   const roles = data?.data ?? [];
 
-  // Gagal memuat katalog izin = daftar kosong di form peran.
-  const permissions = useQuery({
-    queryKey: roleKeys.permissions,
-    queryFn: listPermissions,
-    select: (result) => result.data,
-  });
-
-  function onSaved(message: string) {
+  // Peran baru langsung dilanjutkan ke pemilihan hak akses.
+  function onCreated(role: Role) {
     setDialog(null);
-    toast.success(message);
+    toast.success(`Peran ${role.name} ditambahkan. Pilih hak aksesnya.`);
+    navigate(rolePermissionsPath(role.id));
   }
 
   const closeDialog = () => setDialog(null);
@@ -42,10 +42,9 @@ export function useRoles() {
     roles,
     error: errorMessage(error),
     loading: isFetching,
-    permissions: permissions.data ?? [],
     dialog,
     setDialog,
     closeDialog,
-    onSaved,
+    onCreated,
   };
 }

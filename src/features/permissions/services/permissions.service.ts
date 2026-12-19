@@ -17,10 +17,9 @@ import type {
   UpdatePermissionInput,
 } from "../../../types";
 
-// [USULAN ENDPOINT] Backend registry hak akses belum ada; path di bawah adalah usulan M1
-// dan perlu disepakati dengan tim backend. Selama USE_PERMISSION_MOCK aktif, semua
-// fungsi memakai permissions.mock.ts. Backend WAJIB menolak (403) bila admin modul
-// mengubah data modul lain; penyembunyian tombol di UI hanya tampilan.
+// Registry hak akses backend M1 (OpenAPI v1.4.0, tag "Permission Registry"). Selama
+// USE_PERMISSION_MOCK aktif, semua fungsi memakai permissions.mock.ts. Backend menolak
+// (403) bila admin modul mengubah data modul lain; penyembunyian tombol di UI hanya tampilan.
 const BASE = "/permission-registry";
 const enc = encodeURIComponent;
 
@@ -71,7 +70,8 @@ export function setDomainStatus(code: string, status: DomainStatus) {
 
 // ---------- Aksi kustom: diusulkan modul, ditinjau super admin.
 
-// Usulan eksplisit dari tab Aksi. Aksi juga bisa diusulkan lewat registrasi hak akses
+// Usulan eksplisit dari tab Aksi, termasuk mengajukan ulang aksi yang ditolak (status kembali
+// pending, deskripsi diganti). Aksi baru juga bisa diusulkan lewat registrasi hak akses
 // (form "Usulkan aksi baru" atau impor JSON dengan `action_description`).
 export function proposeAction(input: ProposeActionInput) {
   if (USE_PERMISSION_MOCK) return mock.proposeAction(input);

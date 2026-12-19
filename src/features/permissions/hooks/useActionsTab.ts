@@ -7,7 +7,7 @@ import { newActionIssues } from "../contract";
 import { useApiMutation } from "../../../hooks/useApiMutation";
 import { applyServerErrors } from "../../../utils/formErrors";
 import { toast } from "../../../store";
-import type { ActionDialog, ActionForm, RegistryContext } from "../../../types";
+import type { ActionDialog, ActionForm, PermissionActionRecord, RegistryContext } from "../../../types";
 
 // Tab "Aksi": kosakata standar + aksi kustom; modul mengusulkan, super admin menyetujui/menolak.
 export function useActionsTab() {
@@ -25,8 +25,14 @@ export function useActionsTab() {
   return { dialog, setDialog, closeDialog: () => setDialog(null), onDone, review: review.mutateAsync };
 }
 
-// Usulan aksi kustom eksplisit (tanpa harus langsung mendaftarkan hak akses).
-export function useActionForm(ownModule: string | null, ctx: Pick<RegistryContext, "actions">, onSaved: (message: string) => void) {
+// Usulan aksi kustom eksplisit (tanpa harus langsung mendaftarkan hak akses). `resubmit` berisi
+// aksi yang ditolak: kode dan modulnya tetap, artinya diisi ulang.
+export function useActionForm(
+  ownModule: string | null,
+  ctx: Pick<RegistryContext, "actions">,
+  onSaved: (message: string) => void,
+  resubmit?: PermissionActionRecord,
+) {
   const {
     register,
     control,
@@ -34,7 +40,7 @@ export function useActionForm(ownModule: string | null, ctx: Pick<RegistryContex
     setError,
     formState: { errors },
   } = useForm<ActionForm>({
-    defaultValues: { module: ownModule ?? "", code: "", description: "" },
+    defaultValues: { module: resubmit?.module ?? ownModule ?? "", code: resubmit?.code ?? "", description: "" },
     resolver: zodResolver(actionSchema(ctx)),
   });
   const code = useWatch({ control, name: "code" });
@@ -49,7 +55,7 @@ export function useActionForm(ownModule: string | null, ctx: Pick<RegistryContex
   const onSubmit = handleSubmit(async (form) => {
     try {
       await mutation.mutateAsync(form);
-      onSaved(`Aksi "${form.code}" diusulkan dan menunggu persetujuan super admin.`);
+      onSaved(`Aksi "${form.code}" ${resubmit ? "diajukan ulang" : "diusulkan"} dan menunggu persetujuan super admin.`);
     } catch (err) {
       applyServerErrors(err, setError);
     }

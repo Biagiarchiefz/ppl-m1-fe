@@ -30,12 +30,36 @@ export interface RolePermissions {
   permission_codes: string[];
 }
 
-// edit = mengganti daftar izin peran (PUT /roles/{id}/permissions).
-export type RoleDialog = { kind: "create" } | { kind: "edit"; role: Role } | null;
+// Modal hanya untuk membuat peran; hak akses diatur di halaman /admin/roles/:id/permissions.
+export type RoleDialog = { kind: "create" } | null;
 
 export interface RoleForm {
   code: string;
   name: string;
   description: string;
-  permissions: string[];
+}
+
+// ---------- Halaman atur hak akses peran (matriks entitas × aksi per domain).
+
+/** Satu baris matriks: entitas dalam satu domain, mis. `vendor` di domain `partner`. */
+export interface PermissionMatrixRow {
+  entity: string;
+  /** aksi → hak akses dengan slug domain.entitas.aksi. */
+  cells: Record<string, Permission>;
+}
+
+/** Satu domain beserta modul pemiliknya; kolom = aksi yang dipakai domain itu. */
+export interface PermissionMatrixDomain {
+  domain: string;
+  module: string;
+  moduleName: string;
+  actions: string[];
+  rows: PermissionMatrixRow[];
+  /** Semua slug di domain ini (setelah filter), untuk hitungan & pilih semua. */
+  codes: string[];
+}
+
+export interface PermissionChanges {
+  added: string[];
+  removed: string[];
 }

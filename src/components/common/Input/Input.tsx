@@ -21,6 +21,7 @@ interface PropTypes {
   hint?: string;
   /** id <datalist> untuk saran isian (tetap boleh mengetik nilai lain). */
   list?: string;
+  readOnly?: boolean;
 }
 
 const Input = (props: PropTypes) => {
@@ -40,6 +41,7 @@ const Input = (props: PropTypes) => {
     error,
     hint,
     list,
+    readOnly,
   } = props;
   const messageId = `${id}-message`;
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
@@ -74,6 +76,7 @@ const Input = (props: PropTypes) => {
           onBlur={onBlur}
           placeholder={placeholder}
           list={list}
+          readOnly={readOnly}
           aria-invalid={Boolean(error)}
           aria-describedby={error || hint ? messageId : undefined}
           className="min-w-0 flex-1 bg-transparent py-2.5 text-base text-text-default outline-none placeholder:text-text-subtle sm:text-sm"

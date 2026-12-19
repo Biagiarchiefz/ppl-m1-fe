@@ -165,7 +165,7 @@ export function actionIssues(action: string, ctx: RegistryContext): ContractIssu
   const base = codeIssues(action, "Aksi");
   if (base.length > 0) return base;
   const record = ctx.actions.find((a) => a.code === action);
-  if (record?.status === "rejected") return [error(`Aksi "${action}" sudah ditolak super admin`)];
+  if (record?.status === "rejected") return [error(`Aksi "${action}" ditolak super admin; ajukan ulang aksinya di tab Aksi lebih dulu`)];
   if (record?.status === "pending") return [warning(`Aksi kustom "${action}" masih menunggu persetujuan; hak akses berstatus menunggu`)];
   const similar = similarActions(action, ctx);
   if (similar.length > 0) return [warning(`Aksi "${action}" belum ada; mirip "${similar.join('", "')}" — periksa salah ketik`)];
@@ -182,7 +182,8 @@ export function newActionIssues(code: string, ctx: Pick<RegistryContext, "action
   if (existing?.is_standard) return [error(`"${code}" sudah ada di kosakata standar`)];
   if (existing?.status === "approved") return [error(`Aksi kustom "${code}" sudah disetujui dan bisa langsung dipakai`)];
   if (existing?.status === "pending") return [error(`Aksi "${code}" sudah diusulkan modul ${existing.module} dan menunggu persetujuan`)];
-  if (existing?.status === "rejected") return [error(`Aksi "${code}" sudah pernah ditolak super admin`)];
+  // Aksi yang ditolak boleh diajukan ulang dengan arti baru; statusnya kembali menunggu.
+  if (existing?.status === "rejected") return [warning(`Aksi "${code}" pernah ditolak; usulan ini mengajukannya ulang dengan arti yang baru`)];
   const similar = similarActions(code, ctx);
   return similar.length > 0 ? [warning(`Mirip aksi "${similar.join('", "')}"; pastikan bukan salah ketik atau makna yang sama`)] : [];
 }

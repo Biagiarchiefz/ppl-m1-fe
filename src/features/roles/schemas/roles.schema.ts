@@ -1,13 +1,11 @@
 import { z } from "zod";
-import { anyText, codeField, requiredText } from "../../../utils/validators";
+import { codeField, requiredText } from "../../../utils/validators";
 import type { RoleForm } from "../../../types";
 
-// Kode, nama, dan deskripsi hanya diisi saat membuat peran; saat mengubah,
-// hanya daftar izin yang dikirim sehingga field lain tidak divalidasi.
-export const roleSchema = (isEdit: boolean) =>
+// Form tambah peran: kode, nama, deskripsi. Hak akses diatur di halaman terpisah.
+export const roleSchema = () =>
   z.object({
-    code: isEdit ? anyText() : codeField(),
-    name: isEdit ? anyText() : requiredText(),
+    code: codeField(),
+    name: requiredText(),
     description: z.string(),
-    permissions: z.array(z.string()),
   }) satisfies z.ZodType<RoleForm, RoleForm>;

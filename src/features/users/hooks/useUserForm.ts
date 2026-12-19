@@ -33,14 +33,15 @@ function toCreatePayload(form: UserFormState): CreateUserInput {
 }
 
 // PATCH /users/{id}: email dan partner_id tidak bisa diubah. unit_usaha_id
-// tidak menerima null, jadi kalau kosong tidak dikirim. division "" berarti
-// divisi dikosongkan.
+// tidak menerima null, jadi kalau kosong tidak dikirim. division juga tidak
+// menerima string kosong (pola kode di OpenAPI v1.3.0), jadi divisi yang sudah
+// terisi belum bisa dikosongkan lewat endpoint ini; kosong = tidak dikirim.
 function toUpdatePayload(form: UserFormState): UpdateUserInput {
   const unit = form.unit_usaha_id.trim();
   return {
     name: form.name,
     role: form.role,
-    division: form.division,
+    division: form.division || undefined,
     unit_usaha_id: unit === "" ? undefined : Number(unit),
   };
 }

@@ -2,7 +2,9 @@ import { Ban, CircleCheck, Plus } from "lucide-react";
 import ConfirmDialog from "../../../../components/common/ConfirmDialog/ConfirmDialog";
 import RowAction from "../../../../components/common/RowAction/RowAction";
 import { DomainFormModal } from "../DomainForm";
+import RegistrySection from "../RegistrySection";
 import { StatusBadge } from "../ContractIssues";
+import { ui } from "../registryUi";
 import { useDomainsTab } from "../../hooks/useDomainsTab";
 import type { RegistryContext, RegistryReference } from "../../../../types";
 import type { RegistryAccess } from "../../hooks/useRegistry";
@@ -11,11 +13,12 @@ interface TabProps {
   access: RegistryAccess;
   reference: RegistryReference;
   ctx: RegistryContext;
+  intro: string;
 }
 
 // Domain milik modul. Admin modul hanya melihat domain modulnya; super admin melihat semua
 // dan dapat menangguhkan domain yang melanggar kontrak (MVP: domain baru langsung aktif).
-const DomainsTab = ({ access, reference, ctx }: TabProps) => {
+const DomainsTab = ({ access, reference, ctx, intro }: TabProps) => {
   const t = useDomainsTab();
   const domains = access.ownModule ? reference.domains.filter((d) => d.module === access.ownModule) : reference.domains;
   // Satu modul hanya satu domain: modul yang sudah punya domain tidak bisa dipilih lagi.
@@ -27,63 +30,64 @@ const DomainsTab = ({ access, reference, ctx }: TabProps) => {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-2xl text-sm text-text-muted">
-          Domain = segmen pertama slug, berupa fungsi bisnis (mis. <code className="font-mono">logistics</code>), bukan kode modul atau nama repositori.
-          Satu modul hanya memiliki satu domain bisnis.
-        </p>
-        {canCreate && (
-          <button type="button" onClick={() => t.setDialog({ kind: "create" })} className="flex min-h-10 items-center gap-2 rounded-full efek-tekan bg-brand-primary px-4 text-sm font-semibold text-brand-on-primary hover:bg-brand-primary-strong">
-            <Plus size={18} strokeWidth={1.8} /> Tambah domain
-          </button>
-        )}
-      </div>
-
-      <section className="mt-4 overflow-hidden rounded-card border border-neutral-line bg-neutral-surface shadow-card">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] border-collapse text-left">
-            <thead>
-              <tr className="border-b border-neutral-line bg-neutral-soft text-xs font-semibold uppercase tracking-[0.04em] text-text-muted">
-                <th className="px-4 py-3">Domain</th>
-                <th className="px-4 py-3">Modul pemilik</th>
-                <th className="px-4 py-3 text-center">Hak akses</th>
-                <th className="px-4 py-3">Status</th>
-                {access.canManage && <th className="w-20 px-4 py-3 text-right">Aksi</th>}
+      <RegistrySection
+        title="Domain bisnis"
+        count={domains.length}
+        description={
+          <>
+            {intro} Domain adalah segmen pertama slug, berupa fungsi bisnis (mis. <code className="font-mono">logistics</code>), bukan kode modul.
+          </>
+        }
+        actions={
+          canCreate && (
+            <button type="button" onClick={() => t.setDialog({ kind: "create" })} className={ui.primaryButton}>
+              <Plus size={16} strokeWidth={1.8} aria-hidden /> Tambah domain
+            </button>
+          )
+        }
+      >
+        <table className={`${ui.table} min-w-[640px]`}>
+          <thead>
+            <tr className={ui.headRow}>
+              <th className={ui.th}>Domain</th>
+              <th className={ui.th}>Modul pemilik</th>
+              <th className={`${ui.th} text-center`}>Hak akses</th>
+              <th className={ui.th}>Status</th>
+              {access.canManage && <th className={`${ui.th} w-20 text-right`}>Aksi</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {domains.map((domain) => (
+              <tr key={domain.code} className={ui.row}>
+                <td className={ui.td}>
+                  <p className="font-mono text-sm font-semibold text-text-strong">{domain.code}</p>
+                  <p className="max-w-[420px] truncate text-xs text-text-muted" title={domain.description ?? undefined}>
+                    <span className="text-text-default">{domain.name}</span>
+                    {domain.description && <> · {domain.description}</>}
+                  </p>
+                </td>
+                <td className={`${ui.td} font-mono text-xs text-text-muted`}>{domain.module}</td>
+                <td className={`${ui.td} text-center text-sm text-text-muted tabular-nums`}>{domain.permission_count}</td>
+                <td className={ui.td}><StatusBadge status={domain.status} /></td>
+                {access.canManage && (
+                  <td className={`${ui.td} text-right`}>
+                    {domain.status === "active" ? (
+                      <RowAction icon={Ban} tone="danger" label={`Tangguhkan ${domain.code}`} hint="Tangguhkan" onClick={() => t.setDialog({ kind: "toggle", domain })} />
+                    ) : (
+                      <RowAction icon={CircleCheck} tone="success" label={`Aktifkan ${domain.code}`} hint="Aktifkan" onClick={() => t.setDialog({ kind: "toggle", domain })} />
+                    )}
+                  </td>
+                )}
               </tr>
-            </thead>
-            <tbody>
-              {domains.map((domain) => (
-                <tr key={domain.code} className="border-b border-neutral-line align-top last:border-0">
-                  <td className="px-4 py-3">
-                    <p className="font-mono text-sm font-semibold text-text-strong">{domain.code}</p>
-                    <p className="text-sm text-text-default">{domain.name}</p>
-                    {domain.description && <p className="mt-0.5 text-xs text-text-muted">{domain.description}</p>}
-                  </td>
-                  <td className="px-4 py-3 font-mono text-xs text-text-muted">{domain.module}</td>
-                  <td className="px-4 py-3 text-center text-sm text-text-muted tabular-nums">{domain.permission_count}</td>
-                  <td className="px-4 py-3"><StatusBadge status={domain.status} /></td>
-                  {access.canManage && (
-                    <td className="px-4 py-2 text-right">
-                      {domain.status === "active" ? (
-                        <RowAction icon={Ban} tone="danger" label={`Tangguhkan ${domain.code}`} hint="Tangguhkan" onClick={() => t.setDialog({ kind: "toggle", domain })} />
-                      ) : (
-                        <RowAction icon={CircleCheck} tone="success" label={`Aktifkan ${domain.code}`} hint="Aktifkan" onClick={() => t.setDialog({ kind: "toggle", domain })} />
-                      )}
-                    </td>
-                  )}
-                </tr>
-              ))}
-              {domains.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center text-sm text-text-muted">
-                    Belum ada domain. Daftarkan domain bisnis modul Anda sebelum menambah hak akses.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+            ))}
+            {domains.length === 0 && (
+              <tr>
+                <td colSpan={5} className={ui.empty}>Belum ada domain. Daftarkan domain bisnis modul sebelum menambah hak akses.</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </RegistrySection>
 
       {t.dialog?.kind === "create" && (
         <DomainFormModal ownModule={access.ownModule} moduleOptions={moduleOptions} ctx={ctx} onClose={t.closeDialog} onSaved={t.onSaved} />

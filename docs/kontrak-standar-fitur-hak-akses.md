@@ -190,7 +190,7 @@ Bila tidak ada aksi standar yang setara, modul boleh **mengusulkan aksi kustom**
 - Wajib menyertakan **arti aksi** untuk ditinjau super admin.
 - Selama belum disetujui, aksi berstatus **menunggu**, dan hak akses yang memakainya juga **menunggu** (belum bisa dipasang ke peran dan tidak masuk JWT).
 - **Disetujui:** aksi bisa dipakai semua modul. Hak akses yang memakainya **tetap menunggu** sampai disetujui super admin satu per satu ([Bagian 4.3](#43-status)).
-- **Ditolak:** hak akses yang memakainya ikut ditolak, dan kode aksi itu tidak dapat diusulkan ulang.
+- **Ditolak:** hak akses menunggu yang memakainya ikut ditolak. Modul pengusul boleh **mengajukan ulang** aksi itu dengan arti yang lebih jelas (tab **Aksi → Ajukan ulang**); statusnya kembali menunggu. Hak akses yang ikut ditolak harus dihapus lalu didaftarkan ulang setelah aksinya disetujui.
 - Usulan ditolak otomatis bila berupa sinonim (2.5.2), sudah ada (standar maupun kustom), atau tidak memenuhi pola kode (2.3).
 
 ---
@@ -345,7 +345,7 @@ Perubahan akses (penunjukan admin modul, penetapan izin peran, persetujuan aksi)
 |---|---|---|
 | Domain | **Aktif** | Dapat dipakai modul pemilik untuk mendaftarkan hak akses. |
 | | **Ditangguhkan** | Tidak dapat dipakai untuk hak akses baru; hak akses yang ada tetap berlaku. |
-| Aksi kustom | **Menunggu** → **Disetujui** / **Ditolak** | Ditinjau super admin. Ditolak bersifat final. |
+| Aksi kustom | **Menunggu** → **Disetujui** / **Ditolak** | Ditinjau super admin. Aksi yang ditolak boleh diajukan ulang dan kembali Menunggu. |
 | Hak akses | **Menunggu** → **Disetujui** / **Ditolak** | Semua pengajuan admin modul berstatus Menunggu sampai ditinjau super admin. Hak akses yang didaftarkan super admin dengan aksi standar atau kustom yang disetujui langsung Disetujui. Hak akses dengan aksi kustom yang belum disetujui baru bisa disetujui setelah aksinya disetujui. |
 | | **Disetujui** | Dapat dipasang ke peran/divisi dan masuk JWT. |
 | | **Ditolak** | Ditolak super admin, atau aksinya ditolak. Boleh dihapus lalu diajukan ulang. |
@@ -669,6 +669,7 @@ Satu standar penamaan, kepemilikan domain yang jelas, pendaftaran mandiri, dan p
 | Bagian | Perubahan |
 |---|---|
 | 2.5, 4.1–4.3, 5.3 | **Revisi 11 Desember 2026:** hak akses yang diajukan admin modul tidak lagi otomatis disetujui; super admin harus menyetujui atau menolaknya. Pendaftaran oleh super admin tetap langsung disetujui. Menyetujui aksi kustom tidak lagi ikut menyetujui hak akses yang memakainya. |
+| 2.5, 4.3 | **Revisi 19 Desember 2026:** aksi kustom yang ditolak tidak lagi final; modul pengusul boleh mengajukannya ulang. |
 | 3.1, 5.2 | **Revisi 11 Desember 2026 (keputusan tim):** satu modul hanya memiliki satu domain. Contoh payload multi-domain diganti contoh satu domain. |
 | 1.3 | Menambah prinsip kepemilikan domain dan pendaftaran mandiri dengan pengawasan terpusat. |
 | 2.3 | Menambah aturan kode domain/aksi kustom/modul: pola `^[a-z0-9]+(-[a-z0-9]+)*$`, maks. 30 karakter. Regex slug tidak berubah. |

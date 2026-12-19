@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react";
 // Katalog & registrasi hak akses lintas modul (Kontrak Standar Slug RBAC v1.1).
 // Berbeda dari `Permission` (role.types.ts) yang merupakan katalog izin lama M1.
 //
@@ -139,6 +140,17 @@ export interface UpdateModuleInput {
 
 export type RegistryTab = "permissions" | "domains" | "actions" | "modules";
 
+/** Kartu pemilih bagian di halaman Katalog Hak Akses. */
+export interface RegistryTabItem {
+  value: RegistryTab;
+  label: string;
+  /** Penjelasan singkat sesuai peran (admin modul / super admin). */
+  description: string;
+  icon: LucideIcon;
+  /** Jumlah yang perlu perhatian, mis. { count: 3, label: "menunggu" }. */
+  badge: { count: number; label: string } | null;
+}
+
 export type PermissionDialog =
   | { kind: "create" }
   | { kind: "import" }
@@ -150,7 +162,7 @@ export type PermissionDialog =
 export type DomainDialog = { kind: "create" } | { kind: "toggle"; domain: PermissionDomainRecord } | null;
 
 export type ActionDialog =
-  | { kind: "propose" }
+  | { kind: "propose"; resubmit?: PermissionActionRecord } // resubmit = ajukan ulang aksi yang ditolak
   | { kind: "review"; action: PermissionActionRecord; decision: "approve" | "reject" }
   | null;
 

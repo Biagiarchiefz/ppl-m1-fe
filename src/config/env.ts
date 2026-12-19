@@ -4,8 +4,8 @@
 export const API_BASE_URL: string =
   import.meta.env.VITE_API_BASE_URL ?? "/api/m1/v1";
 
-// Backend registrasi hak akses (Kontrak Standar Slug RBAC) belum tersedia, jadi
-// fitur Katalog Hak Akses memakai data contoh yang disimpan di localStorage.
-// Isi VITE_PERMISSION_MOCK=false setelah endpoint backend siap.
+// Katalog Hak Akses memakai backend M1 (endpoint /permission-registry, OpenAPI v1.3.0).
+// Isi VITE_PERMISSION_MOCK=true untuk memakai data contoh di localStorage, misalnya
+// saat demo tanpa backend atau saat mencoba fitur yang endpoint-nya belum ada.
 export const USE_PERMISSION_MOCK: boolean =
-  import.meta.env.VITE_PERMISSION_MOCK !== "false";
+  import.meta.env.VITE_PERMISSION_MOCK === "true";

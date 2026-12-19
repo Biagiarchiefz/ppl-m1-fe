@@ -3,83 +3,78 @@ import PermissionsTab from "../tabs/PermissionsTab";
 import DomainsTab from "../tabs/DomainsTab";
 import ActionsTab from "../tabs/ActionsTab";
 import ModulesTab from "../tabs/ModulesTab";
+import RegistryTabs from "../RegistryTabs";
 import { DomainFormModal } from "../DomainForm";
 import { StatusBadge } from "../ContractIssues";
 import { toast } from "../../../../store";
-import { usePermissionsPage } from "../../hooks/usePermissionsPage";
+import { tabId, usePermissionsPage } from "../../hooks/usePermissionsPage";
 
 const Permissions = () => {
-  const { isMock, access, reference, ctx, error, tabs, tab, changeTab, counts, ownModule, ownDomain, addingDomain, setAddingDomain, needsDomain } =
+  const { isMock, access, reference, ctx, error, tabs, tab, changeTab, ownModule, ownDomain, addingDomain, setAddingDomain, needsDomain } =
     usePermissionsPage();
+  // Penjelasan bagian aktif (berbeda untuk admin modul dan super admin) tampil di kepala kartu.
+  const intro = tabs.find((t) => t.value === tab)?.description ?? "";
 
   return (
     <div>
-      <div className="max-w-3xl">
-        <h1 className="text-2xl leading-tight font-medium text-text-strong">Katalog Hak Akses</h1>
-        <p className="mt-1 text-sm leading-[22px] text-text-muted">
-          {access.ownModule ? (
-            <>
-              Anda admin modul <strong className="font-semibold text-text-default">{ownModule?.name ?? access.ownModule}</strong>
-              {ownDomain ? (
-                <>
-                  {" "}dengan domain bisnis <code className="font-mono text-text-default">{ownDomain.code}</code>
-                  {ownDomain.status === "suspended" && (
-                    <>
-                      {" "}<StatusBadge status={ownDomain.status} />
-                    </>
-                  )}
-                </>
-              ) : null}
-              . Daftarkan hak akses modul Anda dengan format <code className="font-mono text-text-default">domain.entitas.aksi</code>.
-            </>
-          ) : (
-            <>
-              Registry hak akses lintas modul dengan format <code className="font-mono text-text-default">domain.entitas.aksi</code>. Hanya slug berstatus
-              disetujui yang dikirim dalam klaim <code className="font-mono text-text-default">permissions</code> pada JWT.
-            </>
-          )}
-        </p>
-      </div>
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl leading-tight font-medium text-text-strong">Katalog Hak Akses</h1>
+          <p className="mt-1 text-sm text-text-muted">
+            Hak akses lintas modul dengan format <code className="font-mono text-text-default">domain.entitas.aksi</code>
+            {access.ownModule ? "." : "; hanya yang disetujui masuk ke token pengguna."}
+          </p>
+        </div>
 
-      <div className="mt-4 flex flex-col gap-2">
-        {isMock && <Alert tone="info">Mode contoh: backend registry hak akses belum tersedia, jadi data disimpan di browser ini saja.</Alert>}
-        {error && <Alert>{error}</Alert>}
-        {needsDomain && (
-          <Alert tone="info">
-            Langkah pertama:{" "}
-            <button type="button" onClick={() => setAddingDomain(true)} className="font-semibold underline">daftarkan domain bisnis</button> modul Anda.
-            Satu modul hanya memiliki satu domain, dan semua hak akses modul memakai domain itu.
-          </Alert>
+        {/* Konteks admin modul: modul dan domain yang dipakai untuk semua ajuannya. */}
+        {access.ownModule && (
+          <dl className="flex flex-wrap items-center gap-2 text-xs">
+            <div className="flex items-center gap-1.5 rounded-full border border-neutral-line bg-neutral-surface px-3 py-1.5">
+              <dt className="text-text-muted">Modul</dt>
+              <dd className="font-semibold text-text-strong">{ownModule?.name ?? access.ownModule}</dd>
+            </div>
+            <div className="flex items-center gap-1.5 rounded-full border border-neutral-line bg-neutral-surface px-3 py-1.5">
+              <dt className="text-text-muted">Domain</dt>
+              <dd className="flex items-center gap-1.5">
+                {ownDomain ? (
+                  <>
+                    <code className="font-mono font-semibold text-text-strong">{ownDomain.code}</code>
+                    {ownDomain.status === "suspended" && <StatusBadge status={ownDomain.status} />}
+                  </>
+                ) : (
+                  <span className="text-warning">Belum ada</span>
+                )}
+              </dd>
+            </div>
+          </dl>
         )}
       </div>
 
-      <div role="tablist" aria-label="Bagian katalog" className="mt-6 flex gap-1 overflow-x-auto border-b border-neutral-line">
-        {tabs.map((t) => {
-          const active = t.value === tab;
-          const count = counts[t.value];
-          return (
-            <button
-              key={t.value}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => changeTab(t.value)}
-              className={`-mb-px flex min-h-10 shrink-0 items-center gap-2 border-b-2 px-4 text-sm font-medium transition-colors ${
-                active ? "border-brand-primary text-text-strong" : "border-transparent text-text-muted hover:text-text-default"
-              }`}
-            >
-              {t.label}
-              {count ? <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning tabular-nums">{count}</span> : null}
-            </button>
-          );
-        })}
+      {(isMock || error || needsDomain) && (
+        <div className="mt-4 flex flex-col gap-2">
+          {isMock && <Alert tone="info">Mode contoh: data katalog disimpan di browser ini saja.</Alert>}
+          {error && <Alert>{error}</Alert>}
+          {needsDomain && (
+            <Alert tone="info">
+              Langkah pertama:{" "}
+              <button type="button" onClick={() => setAddingDomain(true)} className="font-semibold underline">
+                daftarkan domain bisnis
+              </button>{" "}
+              modul Anda. Semua hak akses modul memakai domain itu.
+            </Alert>
+          )}
+        </div>
+      )}
+
+      <div className="mt-5">
+        <RegistryTabs tabs={tabs} active={tab} onChange={changeTab} panelId="registry-panel" />
       </div>
 
-      <div role="tabpanel" className="mt-5">
-        {tab === "permissions" && <PermissionsTab access={access} reference={reference} ctx={ctx} />}
-        {tab === "domains" && <DomainsTab access={access} reference={reference} ctx={ctx} />}
-        {tab === "actions" && <ActionsTab access={access} reference={reference} ctx={ctx} />}
-        {tab === "modules" && <ModulesTab reference={reference} />}
+      <div role="tabpanel" id="registry-panel" aria-labelledby={tabId(tab)} className="mt-3">
+        {tab === "permissions" && <PermissionsTab access={access} reference={reference} ctx={ctx} intro={intro} />}
+        {tab === "domains" && <DomainsTab access={access} reference={reference} ctx={ctx} intro={intro} />}
+        {tab === "actions" && <ActionsTab access={access} reference={reference} ctx={ctx} intro={intro} />}
+        {tab === "modules" && <ModulesTab reference={reference} intro={intro} />}
       </div>
 
       {addingDomain && (

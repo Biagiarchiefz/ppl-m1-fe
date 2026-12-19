@@ -15,7 +15,7 @@ Frontend **Modul M1** dari Araya Business Hub. M1 adalah modul inti platform. Di
 5. [Variabel lingkungan](#variabel-lingkungan)
 6. [Struktur folder](#struktur-folder)
 7. [Arsitektur singkat](#arsitektur-singkat)
-8. [Katalog Hak Akses (masih memakai data contoh)](#katalog-hak-akses-masih-memakai-data-contoh)
+8. [Katalog Hak Akses](#katalog-hak-akses)
 9. [Deploy](#deploy)
 10. [Dokumen terkait](#dokumen-terkait)
 11. [Konvensi kontribusi](#konvensi-kontribusi)
@@ -88,7 +88,7 @@ Semuanya opsional. Salin `.env.example` menjadi `.env` bila ingin mengubah nilai
 |---|---|---|
 | `VITE_BACKEND_URL` | `https://ppl-m1-be.vercel.app` | Tujuan proxy `/api` saat `npm run dev`. Isi `http://localhost:8080` bila backend dijalankan lokal. |
 | `VITE_API_BASE_URL` | `/api/m1/v1` | Base URL API. Ubah hanya bila backend berada di alamat lain saat deploy. |
-| `VITE_PERMISSION_MOCK` | aktif | Katalog Hak Akses memakai data contoh. Isi `false` bila endpoint backend sudah siap. |
+| `VITE_PERMISSION_MOCK` | `false` | Isi `true` agar Katalog Hak Akses memakai data contoh di localStorage (demo tanpa backend). |
 
 > `.env.example` berisi `VITE_BACKEND_URL=http://localhost:8080`. Jika kamu menyalinnya tanpa menjalankan backend lokal, ganti nilainya atau hapus baris itu agar kembali memakai backend di Vercel.
 
@@ -128,24 +128,19 @@ docs/                  # Panduan integrasi, kontrak hak akses, catatan backend
 
 Detail lebih lengkap untuk developer ada di [CLAUDE.md](CLAUDE.md).
 
-## Katalog Hak Akses (masih memakai data contoh)
+## Katalog Hak Akses
 
-Katalog Hak Akses adalah tempat setiap modul mendaftarkan hak aksesnya dengan format `domain.entitas.aksi`, misalnya `logistics.shipment.dispatch`. Alurnya:
+Katalog Hak Akses adalah tempat setiap modul mendaftarkan hak aksesnya dengan format `domain.entitas.aksi`, misalnya `logistics.shipment.dispatch`. Data disimpan di backend M1 (endpoint `/permission-registry`). Alurnya:
 
 1. Super admin membuat **modul pengaju** dan menunjuk satu akun admin untuk modul itu.
-2. Admin modul mendaftarkan **domain bisnis** miliknya. Satu modul boleh punya banyak domain.
-3. Admin modul mendaftarkan hak akses. Aksi diambil dari daftar 25 aksi standar. Aksi baru bisa **diusulkan** dan harus disetujui super admin.
-4. Hanya hak akses berstatus **disetujui** yang bisa dipasang ke peran.
+2. Admin modul mendaftarkan **satu domain bisnis** untuk modulnya.
+3. Admin modul mendaftarkan hak akses. Aksi diambil dari daftar 25 aksi standar, dan aksi baru bisa **diusulkan**.
+4. Super admin menyetujui atau menolak aksi kustom dan setiap hak akses yang diajukan admin modul.
+5. Hanya hak akses berstatus **disetujui** yang bisa dipasang ke peran dan masuk ke `permissions` di `GET /me`.
 
 Form memvalidasi kontrak secara langsung: format slug, sinonim yang dilarang, alias domain, dan deteksi salah ketik (misalnya `veiw` akan disarankan menjadi `view`).
 
-**Batasan saat ini.** Backend registry belum tersedia, jadi data katalog disimpan di **localStorage browser** (`permissions.mock.ts`). Akibatnya:
-
-- Data tidak dibagi antar-browser atau antar-perangkat.
-- `module` dan `permissions` pada sesi pengguna diisi oleh data contoh, bukan oleh `GET /me`.
-- Peran tetap dibuat di backend, tetapi daftar hak akses yang dipasang ke peran disimpan di data contoh.
-
-Usulan endpoint untuk backend ada di [docs/catatan-backend.md](docs/catatan-backend.md). Setelah backend siap, set `VITE_PERMISSION_MOCK=false`.
+Untuk demo tanpa backend, isi `VITE_PERMISSION_MOCK=true`. Data contoh disimpan di localStorage browser, jadi tidak dibagi antar-perangkat.
 
 ## Deploy
 

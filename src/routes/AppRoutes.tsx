@@ -14,6 +14,7 @@ const ProfilePage = lazy(() => import("../pages/User/ProfilePage"));
 const AdminDashboardPage = lazy(() => import("../pages/Admin/DashboardPage"));
 const UsersPage = lazy(() => import("../pages/Admin/UsersPage"));
 const RolesPage = lazy(() => import("../pages/Admin/RolesPage"));
+const RolePermissionsPage = lazy(() => import("../pages/Admin/RolePermissionsPage"));
 const PermissionsPage = lazy(() => import("../pages/Admin/PermissionsPage"));
 const DivisionsPage = lazy(() => import("../pages/Admin/DivisionsPage"));
 const AuditLogsPage = lazy(() => import("../pages/Admin/AuditLogsPage"));
@@ -40,6 +41,7 @@ const AppRoutes = () => (
           <Route path="/admin" element={<AdminDashboardPage />} />
           <Route path="/admin/users" element={<UsersPage />} />
           <Route path="/admin/roles" element={<RolesPage />} />
+          <Route path="/admin/roles/:id/permissions" element={<RolePermissionsPage />} />
           <Route path="/admin/divisions" element={<DivisionsPage />} />
           <Route path="/admin/audit-logs" element={<AuditLogsPage />} />
           {/* Alamat lama menu platform. */}
