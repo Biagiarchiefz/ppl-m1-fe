@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
-import { ui } from "./registryUi";
+import { tableUi } from "./tableUi";
 
 interface ExpandButtonProps {
   open: boolean;
@@ -38,7 +38,10 @@ interface DetailRowProps {
   id: string;
   open: boolean;
   colSpan: number;
+  /** Judul kecil di atas isi; kosongkan bila isinya sudah punya judul sendiri. */
   title?: string;
+  /** true = isi selebar penuh (mis. tabel/grid), bukan kolom teks ±80 karakter. */
+  wide?: boolean;
   children: ReactNode;
 }
 
@@ -46,8 +49,8 @@ interface DetailRowProps {
  * Baris detail selebar tabel di bawah baris induk. Selalu dirender agar buka/tutup bisa
  * dianimasikan (tinggi grid 0fr ↔ 1fr + opacity); saat tertutup isinya `inert`.
  */
-export const DetailRow = ({ id, open, colSpan, title = "Deskripsi", children }: DetailRowProps) => (
-  <tr id={id} className={ui.divider}>
+export const DetailRow = ({ id, open, colSpan, title = "Deskripsi", wide = false, children }: DetailRowProps) => (
+  <tr id={id} className={tableUi.divider}>
     <td colSpan={colSpan} className="p-0">
       <div
         inert={!open}
@@ -58,8 +61,8 @@ export const DetailRow = ({ id, open, colSpan, title = "Deskripsi", children }: 
         <div className="overflow-hidden">
           {/* Garis vertikal di kiri menandai deskripsi milik baris di atasnya. */}
           <div className="mr-3 mb-3 ml-[42px] border-l-2 border-brand-primary/40 pl-3">
-            <p className="text-[11px] font-semibold tracking-[0.04em] text-text-subtle uppercase">{title}</p>
-            <p className="mt-0.5 max-w-[80ch] text-sm leading-6 whitespace-pre-line text-text-default">{children}</p>
+            {title && <p className="text-[11px] font-semibold tracking-[0.04em] text-text-subtle uppercase">{title}</p>}
+            <div className={`${title ? "mt-0.5 " : ""}${wide ? "" : "max-w-[80ch] "}text-sm leading-6 whitespace-pre-line text-text-default`}>{children}</div>
           </div>
         </div>
       </div>

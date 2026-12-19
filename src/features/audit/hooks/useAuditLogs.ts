@@ -4,6 +4,7 @@ import { auditKeys, listPlatformAuditLogs } from "../services/audit.service";
 import { errorMessage } from "../../../services/api";
 import type { AuditLog } from "../../../types";
 import { PAGE_SIZE } from "../../../utils/pagination";
+import { dayKey, dayLabel } from "../../../utils/formatDate";
 
 export interface ChangeRow {
   field: string;
@@ -38,18 +39,46 @@ export function changeRows(log: AuditLog): ChangeRow[] {
 
 // Warna lencana aksi berdasarkan kata kerja di kode aksi (mis. user.created).
 export function actionTone(action: string): ActionTone {
-  if (/(created|activated|succeeded)$/.test(action)) return "success";
-  if (/(deactivated|failed|deleted)$/.test(action)) return "danger";
+  if (/(created|activated|succeeded|approved|registered)$/.test(action)) return "success";
+  if (/(deactivated|failed|deleted|rejected)$/.test(action)) return "danger";
   if (/(updated|changed)$/.test(action)) return "info";
   return "neutral";
 }
 
-// Ringkasan satu baris untuk kolom Perubahan: perubahan pertama + jumlah sisanya.
-export function changeSummary(log: AuditLog): { text: string; more: number; full: string } | null {
-  const rows = changeRows(log);
-  if (rows.length === 0) return null;
-  const line = (r: ChangeRow) => (r.before !== null && r.after !== null ? `${r.field}: ${r.before} → ${r.after}` : `${r.field}: ${r.after ?? r.before}`);
-  return { text: line(rows[0]), more: rows.length - 1, full: rows.map(line).join("\n") };
+/** Percobaan masuk yang gagal: baris diberi tanda khusus karena relevan untuk keamanan. */
+export function isFailure(action: string): boolean {
+  return /failed$/.test(action);
+}
+
+// Jenis data yang disentuh, dari awalan kode aksi (mis. "user.created" → "Pengguna").
+const RESOURCE_LABELS: Record<string, string> = {
+  user: "Pengguna",
+  role: "Peran",
+  division: "Divisi",
+  auth: "Autentikasi",
+};
+
+export function resourceLabel(action: string): string {
+  const prefix = action.split(".")[0];
+  return RESOURCE_LABELS[prefix] ?? prefix;
+}
+
+export interface AuditDayGroup {
+  key: string;
+  label: string;
+  logs: AuditLog[];
+}
+
+// Mengelompokkan catatan (sudah urut terbaru) per hari WIB: "Hari ini", "Kemarin", dst.
+export function groupByDay(logs: AuditLog[]): AuditDayGroup[] {
+  const groups: AuditDayGroup[] = [];
+  for (const log of logs) {
+    const key = dayKey(log.created_at);
+    const last = groups[groups.length - 1];
+    if (last?.key === key) last.logs.push(log);
+    else groups.push({ key, label: dayLabel(log.created_at), logs: [log] });
+  }
+  return groups;
 }
 
 // Nama target aksi: nama/email dari snapshot data, atau #id.

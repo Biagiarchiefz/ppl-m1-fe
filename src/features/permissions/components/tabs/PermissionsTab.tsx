@@ -10,7 +10,7 @@ import PermissionFormModal from "../PermissionFormModal";
 import PermissionImportModal from "../PermissionImportModal";
 import RegistrySection from "../RegistrySection";
 import { useExpandedRows } from "../../../../hooks/useExpandedRows";
-import { DetailRow, ExpandButton, ExpandSpacer } from "../RowDetail";
+import { DetailRow, ExpandButton, ExpandSpacer } from "../../../../components/common/Table/RowDetail";
 import { StatusBadge } from "../ContractIssues";
 import { previewClass, ui } from "../registryUi";
 import { STATUS_OPTIONS, usePermissionsTab } from "../../hooks/usePermissionsTab";

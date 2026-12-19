@@ -5,7 +5,7 @@ import RowAction from "../../../../components/common/RowAction/RowAction";
 import { DomainFormModal } from "../DomainForm";
 import RegistrySection from "../RegistrySection";
 import { useExpandedRows } from "../../../../hooks/useExpandedRows";
-import { DetailRow, ExpandButton, ExpandSpacer } from "../RowDetail";
+import { DetailRow, ExpandButton, ExpandSpacer } from "../../../../components/common/Table/RowDetail";
 import { StatusBadge } from "../ContractIssues";
 import { previewClass, ui } from "../registryUi";
 import { useDomainsTab } from "../../hooks/useDomainsTab";

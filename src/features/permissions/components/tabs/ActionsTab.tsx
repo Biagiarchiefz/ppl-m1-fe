@@ -5,7 +5,7 @@ import ReviewDialog from "../ReviewDialog";
 import ActionFormModal from "../ActionFormModal";
 import RegistrySection from "../RegistrySection";
 import { useExpandedRows } from "../../../../hooks/useExpandedRows";
-import { DetailRow, ExpandButton } from "../RowDetail";
+import { DetailRow, ExpandButton } from "../../../../components/common/Table/RowDetail";
 import { StatusBadge } from "../ContractIssues";
 import { previewClass, ui } from "../registryUi";
 import { useActionsTab } from "../../hooks/useActionsTab";

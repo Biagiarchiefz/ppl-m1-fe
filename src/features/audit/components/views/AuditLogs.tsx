@@ -1,31 +1,48 @@
-import { History } from "lucide-react";
+import { Fragment } from "react";
+import { Bot, History } from "lucide-react";
 import Alert from "../../../../components/common/Alert/Alert";
 import Pagination from "../../../../components/common/Pagination/Pagination";
-import { AUDIT_ACTIONS } from "../../constants";
-import { actionTone, actorName, auditTarget, changeSummary, useAuditLogs, type ActionTone } from "../../hooks/useAuditLogs";
-import { formatDateTime } from "../../../../utils/formatDate";
-import { rowNumber } from "../../../../utils/pagination";
-import { tableUi } from "../../../../components/common/Table/tableUi";
 import { Skeleton, SkeletonRows } from "../../../../components/common/Skeleton/Skeleton";
+import { DetailRow, ExpandButton } from "../../../../components/common/Table/RowDetail";
+import { tableUi } from "../../../../components/common/Table/tableUi";
+import { useExpandedRows } from "../../../../hooks/useExpandedRows";
+import { formatTime } from "../../../../utils/formatDate";
+import ActionBadge from "../ActionBadge";
+import AuditDetail, { ChangeInline } from "../AuditDetail";
+import { actorName, auditTarget, changeRows, groupByDay, isFailure, resourceLabel, useAuditLogs } from "../../hooks/useAuditLogs";
 
-const COLUMNS = 5;
+const COLUMNS = 4;
 
-const toneDot: Record<ActionTone, string> = {
-  success: "bg-success",
-  danger: "bg-danger",
-  info: "bg-brand-accent",
-  neutral: "bg-text-subtle",
-};
+/** Lingkaran inisial pelaku; "Sistem" (tanpa pelaku) memakai ikon robot. */
+const Avatar = ({ name, system }: { name: string; system: boolean }) => (
+  <span
+    aria-hidden
+    className={`grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold ${system ? "bg-neutral-soft text-text-subtle" : "bg-brand-primary-soft text-brand-primary"}`}
+  >
+    {system ? <Bot size={16} strokeWidth={1.6} /> : (name.trim()[0]?.toUpperCase() ?? "?")}
+  </span>
+);
 
-// Tabel ringkas: hanya informasi penting, satu baris per catatan. Teks yang
-// terlalu panjang dipotong, isi lengkapnya tampil sebagai tooltip.
+// Riwayat aktivitas, terbaru di atas dan dikelompokkan per hari. Satu baris = satu kejadian
+// (siapa, apa, kapan, dan ringkasan perubahannya). Baris bisa dibuka untuk melihat nilai
+// sebelum/sesudah dan informasi lengkapnya, jadi tidak ada isi penting yang hanya tersimpan di tooltip.
 const AuditLogs = () => {
   const { setPage, data, logs, error, loading } = useAuditLogs();
+  const rows = useExpandedRows();
+  const groups = groupByDay(logs);
+  const total = data?.meta?.total;
 
   return (
     <div>
-      <h1 className="text-2xl leading-tight font-medium text-text-strong">Audit log</h1>
-      <p className="mt-1 text-sm leading-[22px] text-text-muted">Riwayat aktivitas seluruh platform, lintas partner. Terbaru di atas.</p>
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <div>
+          <h1 className="text-2xl leading-tight font-medium text-text-strong">Audit log</h1>
+          <p className="mt-1 text-sm leading-[22px] text-text-muted">Riwayat aktivitas seluruh platform, lintas partner. Terbaru di atas.</p>
+        </div>
+        {total !== undefined && (
+          <span className="rounded-full bg-brand-primary-soft px-3 py-1 text-sm font-medium text-brand-primary tabular-nums">{total.toLocaleString("id-ID")} catatan</span>
+        )}
+      </div>
 
       {error && (
         <div className="mt-4">
@@ -37,54 +54,74 @@ const AuditLogs = () => {
         <table aria-busy={loading} className={`${tableUi.table} table-fixed ${loading && logs.length > 0 ? "opacity-60" : ""}`}>
           <thead>
             <tr className={`${tableUi.headRow} text-xs`}>
-              <th className={`${tableUi.headCell} hidden w-12 px-3 py-2.5 text-center sm:table-cell`}>No</th>
-              <th className={`${tableUi.headCell} max-sm:rounded-l-lg w-[7.5rem] px-3 py-2.5 sm:w-40`}>Waktu</th>
-              <th className={`${tableUi.headCell} w-[30%] px-3 py-2.5 md:w-[22%]`}>Pelaku</th>
-              <th className={`${tableUi.headCell} max-md:rounded-r-lg px-3 py-2.5 md:w-[28%]`}>Aktivitas</th>
-              <th className={`${tableUi.headCell} hidden px-3 py-2.5 md:table-cell`}>Perubahan</th>
+              <th className={`${tableUi.headCell} w-[7.5rem] px-3 py-2.5`}>Waktu</th>
+              <th className={`${tableUi.headCell} w-[38%] px-3 py-2.5 md:w-[24%]`}>Pelaku</th>
+              <th className={`${tableUi.headCell} max-md:rounded-r-lg px-3 py-2.5`}>Aktivitas</th>
+              <th className={`${tableUi.headCell} hidden px-3 py-2.5 md:table-cell md:w-[30%]`}>Perubahan</th>
             </tr>
           </thead>
           <tbody>
-            {logs.map((log, index) => {
-              const actor = actorName(log);
-              const label = AUDIT_ACTIONS[log.action] ?? log.action;
-              const target = auditTarget(log);
-              const change = changeSummary(log);
-              const partner = log.partner_id === null ? "Platform" : `Partner #${log.partner_id}`;
-
-              return (
-                <tr key={log.id} className={`${tableUi.row} text-sm`}>
-                  <td className="hidden px-3 py-2.5 text-center text-xs text-text-subtle tabular-nums sm:table-cell">{rowNumber(data?.meta, index)}</td>
-                  <td className="truncate px-3 py-2.5 text-xs text-text-muted tabular-nums" title={log.ip_address ? `IP ${log.ip_address}` : undefined}>
-                    {formatDateTime(log.created_at)}
-                  </td>
-                  <td className="px-3 py-2.5">
-                    <p className="truncate font-medium text-text-default" title={[actor, log.actor_email, partner].filter(Boolean).join(" · ")}>
-                      {actor}
-                    </p>
-                  </td>
-                  <td className="px-3 py-2.5">
-                    <p className="flex min-w-0 items-center gap-2" title={target ? `${label} · ${target}` : label}>
-                      <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${toneDot[actionTone(log.action)]}`} />
-                      <span className="truncate">
-                        <span className="text-text-default">{label}</span>
-                        {target && <span className="text-text-subtle"> · {target}</span>}
-                      </span>
-                    </p>
-                  </td>
-                  <td className="hidden px-3 py-2.5 md:table-cell">
-                    {change ? (
-                      <p className="flex min-w-0 items-center gap-2 text-xs" title={change.full}>
-                        <span className="truncate text-text-muted">{change.text}</span>
-                        {change.more > 0 && <span className="shrink-0 rounded-full bg-neutral-soft px-1.5 py-px text-[11px] text-text-subtle">+{change.more}</span>}
-                      </p>
-                    ) : (
-                      <span className="text-xs text-text-subtle">-</span>
-                    )}
-                  </td>
+            {groups.map((group) => (
+              <Fragment key={group.key}>
+                {/* Penanda hari: memudahkan memindai tanpa mengulang tanggal di tiap baris. */}
+                <tr>
+                  <th colSpan={COLUMNS} scope="colgroup" className="px-3 pt-4 pb-1.5 text-left text-xs font-semibold tracking-[0.04em] text-text-subtle uppercase">
+                    {group.label}
+                    <span className="ml-2 font-normal tracking-normal normal-case">· {group.logs.length} catatan</span>
+                  </th>
                 </tr>
-              );
-            })}
+                {group.logs.map((log) => {
+                  const actor = actorName(log);
+                  const system = log.actor_name === null && log.actor_email === null;
+                  const target = auditTarget(log);
+                  const changes = changeRows(log);
+                  const open = rows.isOpen(String(log.id));
+                  const detailId = `detail-audit-${log.id}`;
+
+                  return (
+                    <Fragment key={log.id}>
+                      <tr className={`${tableUi.row} text-sm ${isFailure(log.action) ? "bg-danger-soft/25" : ""}`}>
+                        <td className="px-3 py-2.5">
+                          <div className="flex items-center gap-1.5">
+                            <ExpandButton open={open} onToggle={() => rows.toggle(String(log.id))} label={`${actor}, ${formatTime(log.created_at)}`} controls={detailId} />
+                            <span className="text-sm font-medium text-text-strong tabular-nums">{formatTime(log.created_at)}</span>
+                          </div>
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <Avatar name={actor} system={system} />
+                            <div className="min-w-0">
+                              <p className="truncate font-medium text-text-default">{actor}</p>
+                              {log.actor_email && log.actor_email !== actor && <p className="truncate text-xs text-text-muted">{log.actor_email}</p>}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <ActionBadge action={log.action} />
+                          <p className="mt-1 truncate text-xs text-text-muted">
+                            {resourceLabel(log.action)}
+                            {target && <> · <span className="text-text-default">{target}</span></>}
+                          </p>
+                        </td>
+                        <td className="hidden px-3 py-2.5 md:table-cell">
+                          {changes.length > 0 ? (
+                            <p className="flex min-w-0 items-center gap-2 text-xs text-text-muted">
+                              <ChangeInline row={changes[0]} />
+                              {changes.length > 1 && <span className="shrink-0 rounded-full bg-neutral-soft px-1.5 py-px text-[11px] text-text-subtle">+{changes.length - 1}</span>}
+                            </p>
+                          ) : (
+                            <span className="text-xs text-text-subtle">—</span>
+                          )}
+                        </td>
+                      </tr>
+                      <DetailRow id={detailId} open={open} colSpan={COLUMNS} title="" wide>
+                        <AuditDetail log={log} />
+                      </DetailRow>
+                    </Fragment>
+                  );
+                })}
+              </Fragment>
+            ))}
             {!loading && logs.length === 0 && (
               <tr>
                 <td colSpan={COLUMNS} className="px-4 py-12 text-center">
@@ -95,18 +132,26 @@ const AuditLogs = () => {
             )}
             {loading && logs.length === 0 && (
               <SkeletonRows
-                rows={10}
-                rowClassName="h-[45px]"
-                cellClassName="px-3 py-2.5 first:hidden first:sm:table-cell last:hidden last:md:table-cell"
+                rows={9}
+                rowClassName="h-16"
+                cellClassName="px-3 py-2.5 last:hidden last:md:table-cell"
                 cells={[
-                  <Skeleton className="mx-auto h-3 w-5" />,
-                  <Skeleton className="h-3 w-24" />,
-                  <Skeleton className="h-4 w-4/5" />,
-                  <div className="flex items-center gap-2">
-                    <Skeleton className="size-1.5 shrink-0 rounded-full" />
-                    <Skeleton className="h-4 w-full max-w-64" />
+                  <div className="flex items-center gap-1.5">
+                    <span className="-ml-1 size-7 shrink-0" />
+                    <Skeleton className="h-4 w-12" />
                   </div>,
-                  <Skeleton className="h-3 w-3/5" />,
+                  <div className="flex items-center gap-2.5">
+                    <Skeleton className="size-8 shrink-0 rounded-full" />
+                    <div className="min-w-0 flex-1">
+                      <Skeleton className="h-4 w-4/5" />
+                      <Skeleton className="mt-2 h-3 w-3/5" />
+                    </div>
+                  </div>,
+                  <>
+                    <Skeleton className="h-6 w-36 rounded-full" />
+                    <Skeleton className="mt-2 h-3 w-44 max-w-full" />
+                  </>,
+                  <Skeleton className="h-3 w-4/5" />,
                 ]}
               />
             )}
