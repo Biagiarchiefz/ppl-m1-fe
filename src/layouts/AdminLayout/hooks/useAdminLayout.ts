@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useLocation } from "react-router";
 import { activePage, visibleSections } from "../../../config/navigation";
 import { useLogout } from "../../../features/auth/hooks/useLogout";
-import { selectUser, useAuthStore, useUiStore } from "../../../store";
+import { selectUser, useAuthStore, useBreadcrumbStore, useUiStore } from "../../../store";
+import type { BreadcrumbItem } from "../../../types";
 
 // Semua state & logika AdminLayout: menu yang boleh dilihat, halaman aktif
 // (breadcrumb), sidebar ciut/lebar, laci menu ponsel, dan logout.
@@ -25,12 +26,20 @@ export function useAdminLayout() {
 
   // Dihitung sekali per render, dipakai sidebar dan breadcrumb.
   const sections = visibleSections(user);
+  const page = activePage(sections, pathname);
+
+  // Breadcrumb navbar = grup › menu › ekor dari halaman bertingkat (usePageTrail).
+  // Di halaman turunan, menu menjadi tautan kembali ke induknya.
+  const trail = useBreadcrumbStore((s) => s.trail);
+  const breadcrumb: BreadcrumbItem[] = page
+    ? [{ label: page.section }, { label: page.label, to: trail.length > 0 ? page.to : undefined }, ...trail]
+    : [];
 
   return {
     user,
     pathname,
     sections,
-    page: activePage(sections, pathname),
+    breadcrumb,
     collapsed,
     toggleCollapse,
     drawerOpen,

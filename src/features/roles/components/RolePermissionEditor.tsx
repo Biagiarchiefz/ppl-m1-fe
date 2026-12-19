@@ -1,7 +1,8 @@
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { Minus, Plus, Search } from "lucide-react";
 import Alert from "../../../components/common/Alert/Alert";
-import Breadcrumb from "../../../components/common/Breadcrumb/Breadcrumb";
+import BackLink from "../../../components/common/BackLink/BackLink";
+import { usePageTrail } from "../../../hooks/usePageTrail";
 import Button from "../../../components/common/Button/Button";
 import ConfirmDialog from "../../../components/common/ConfirmDialog/ConfirmDialog";
 import PermissionMatrix from "./PermissionMatrix";
@@ -21,25 +22,18 @@ const scrollToDomain = (domain: string) => document.getElementById(`domain-${dom
 // kanan, dan bilah simpan yang menempel di bawah berisi ringkasan perubahan.
 const RolePermissionEditor = ({ role, permissions, initial, moduleNames }: RolePermissionEditorProps) => {
   const e = usePermissionEditor(role, permissions, initial, moduleNames);
-  const navigate = useNavigate();
   const totals = new Map(e.allDomains.map((d) => [d.domain, d.codes]));
+
+  usePageTrail([{ label: role.name }, { label: "Hak akses" }]);
 
   return (
     <div className="flex flex-col gap-4">
       {/* Kepala halaman */}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          {/* Halaman bertingkat: jejak kembali ke daftar peran. Perubahan yang belum
-              disimpan ditahan dulu lewat dialog konfirmasi. */}
-          <Breadcrumb
-            items={[{ label: "Peran & hak akses", to: "/admin/roles" }, { label: role.name }, { label: "Hak akses" }]}
-            onNavigate={(event, to) => {
-              if (!e.dirty) return;
-              event.preventDefault();
-              e.requestLeave(to);
-            }}
-          />
-          <h1 className="mt-2 flex flex-wrap items-center gap-2 text-2xl leading-tight font-medium text-text-strong">
+          {/* Ponsel: tautan kembali. Desktop: jejak lengkap ada di breadcrumb navbar. */}
+          <BackLink to="/admin/roles" label="Peran & hak akses" className="mb-2 lg:hidden" />
+          <h1 className="flex flex-wrap items-center gap-2 text-2xl leading-tight font-medium text-text-strong">
             {role.name}
             <code className="rounded-full bg-neutral-soft px-2.5 py-0.5 font-mono text-xs font-normal text-text-muted">{role.code}</code>
             {!role.is_active && <span className="rounded-full bg-neutral-soft px-2.5 py-0.5 text-xs font-semibold text-text-muted">Nonaktif</span>}
@@ -175,13 +169,14 @@ const RolePermissionEditor = ({ role, permissions, initial, moduleNames }: RoleP
         </div>
       </div>
 
-      {e.leaveTo && (
+      {/* Muncul saat perpindahan halaman ditahan useBlocker (ada perubahan belum disimpan). */}
+      {e.leaving && (
         <ConfirmDialog
           title="Tinggalkan halaman?"
           confirmLabel="Tinggalkan"
           onConfirm={async () => {}}
-          onClose={() => e.requestLeave(null)}
-          onDone={() => navigate(e.leaveTo ?? "/admin/roles")}
+          onClose={e.cancelLeave}
+          onDone={e.confirmLeave}
         >
           Ada {e.changes.added.length + e.changes.removed.length} perubahan hak akses yang belum disimpan. Perubahan itu akan hilang.
         </ConfirmDialog>

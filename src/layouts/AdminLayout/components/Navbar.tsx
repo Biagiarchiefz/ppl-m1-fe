@@ -3,18 +3,19 @@ import Breadcrumb from "../../../components/common/Breadcrumb/Breadcrumb";
 import Logo from "../../../components/common/Logo/Logo";
 import ThemeToggle from "../../../components/common/ThemeToggle/ThemeToggle";
 import ProfileMenu from "../../../features/auth/components/ProfileMenu";
-import type { ActivePage, SessionUser } from "../../../types";
+import type { BreadcrumbItem, SessionUser } from "../../../types";
 
 interface NavbarProps {
   user: SessionUser | null;
-  page: ActivePage | null;
+  /** Jejak lengkap: grup › menu › ekor halaman bertingkat. Kosong = tanpa breadcrumb. */
+  breadcrumb: BreadcrumbItem[];
   drawerOpen: boolean;
   onOpenDrawer: () => void;
   onLogout: () => void;
 }
 
 /** Navbar 64px: tinggi & garis bawahnya sejajar header sidebar, jadi keduanya tampak menyatu. */
-const Navbar = ({ user, page, drawerOpen, onOpenDrawer, onLogout }: NavbarProps) => (
+const Navbar = ({ user, breadcrumb, drawerOpen, onOpenDrawer, onLogout }: NavbarProps) => (
   <header className="sticky top-0 z-40 h-16 shrink-0 border-b border-neutral-line bg-neutral-surface">
     <div className="flex h-full items-center gap-2 px-4 sm:px-6 lg:px-8">
       {/* Ponsel & tablet: tombol laci menu + logo. */}
@@ -37,8 +38,10 @@ const Navbar = ({ user, page, drawerOpen, onOpenDrawer, onLogout }: NavbarProps)
         </span>
       </span>
 
-      {/* Desktop: breadcrumb halaman aktif. */}
-      {page && <Breadcrumb ariaLabel="Lokasi halaman" className="hidden lg:block" items={[{ label: page.section }, { label: page.label }]} />}
+      {/* Desktop: satu-satunya breadcrumb. Di ponsel halaman bertingkat memakai BackLink. */}
+      {breadcrumb.length > 0 && (
+        <Breadcrumb ariaLabel="Lokasi halaman" className="hidden lg:block" wrap={false} items={breadcrumb} />
+      )}
 
       <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
         <ThemeToggle />

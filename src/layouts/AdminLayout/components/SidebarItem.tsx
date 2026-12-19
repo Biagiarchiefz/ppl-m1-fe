@@ -1,6 +1,4 @@
-import { Boxes } from "lucide-react";
 import { NavLink } from "react-router";
-import { MODULE_ICONS } from "../../../config/moduleIcons";
 import Tooltip from "../../../components/common/Tooltip/Tooltip";
 import type { NavItem } from "../../../types";
 
@@ -17,28 +15,13 @@ function linkClass(collapsed: boolean, isActive: boolean) {
 
 /** Satu menu sidebar: ikon + label, dengan tooltip saat sidebar diciutkan. */
 const SidebarItem = ({ item, collapsed }: SidebarItemProps) => {
-  // Nama ikon modul sudah divalidasi di config/modules.ts; Boxes hanya cadangan.
-  const Icon = typeof item.icon === "string" ? (MODULE_ICONS[item.icon] ?? Boxes) : item.icon;
-  const content = (
-    <>
-      <Icon size={20} strokeWidth={1.5} aria-hidden className="shrink-0" />
-      <span className={collapsed ? "sr-only" : "truncate"}>{item.label}</span>
-    </>
-  );
-
+  const Icon = item.icon;
   return (
     <Tooltip text={item.label} enabled={collapsed}>
-      {item.external ? (
-        // Aplikasi modul lain di domain yang sama (rewrite vercel.json),
-        // jadi pakai <a> biasa agar browser memuat aplikasinya.
-        <a href={item.to} className={linkClass(collapsed, false)}>
-          {content}
-        </a>
-      ) : (
-        <NavLink to={item.to} end={item.exact} className={({ isActive }) => linkClass(collapsed, isActive)}>
-          {content}
-        </NavLink>
-      )}
+      <NavLink to={item.to} end={item.exact} className={({ isActive }) => linkClass(collapsed, isActive)}>
+        <Icon size={20} strokeWidth={1.5} aria-hidden className="shrink-0" />
+        <span className={collapsed ? "sr-only" : "truncate"}>{item.label}</span>
+      </NavLink>
     </Tooltip>
   );
 };

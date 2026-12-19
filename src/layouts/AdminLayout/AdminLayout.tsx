@@ -11,7 +11,7 @@ interface AdminLayoutProps {
 // Kerangka halaman admin: sidebar (desktop) / laci menu (ponsel), navbar, dan konten.
 // Semua state & logikanya ada di useAdminLayout.
 const AdminLayout = ({ children }: AdminLayoutProps) => {
-  const { user, pathname, sections, page, collapsed, toggleCollapse, drawerOpen, openDrawer, closeDrawer, logout } = useAdminLayout();
+  const { user, pathname, sections, breadcrumb, collapsed, toggleCollapse, drawerOpen, openDrawer, closeDrawer, logout } = useAdminLayout();
 
   return (
     <div className="min-h-dvh bg-neutral-bg">
@@ -37,7 +37,7 @@ const AdminLayout = ({ children }: AdminLayoutProps) => {
           collapsed ? "lg:pl-16" : "lg:pl-64"
         }`}
       >
-        <Navbar user={user} page={page} drawerOpen={drawerOpen} onOpenDrawer={openDrawer} onLogout={logout} />
+        <Navbar user={user} breadcrumb={breadcrumb} drawerOpen={drawerOpen} onOpenDrawer={openDrawer} onLogout={logout} />
 
         <main id="konten" className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-10 sm:px-6 lg:px-8 lg:py-8">
           {/* key = path: setiap pindah halaman, konten baru memudar masuk. */}

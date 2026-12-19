@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useBlocker } from "react-router";
 import { getRolePermissions, listPermissions, listRoles, roleKeys, setRolePermissions } from "../services/roles.service";
 import { getRegistryReference, permissionRegistryKeys } from "../../permissions/services/permissions.service";
 import { ApiError, errorMessage } from "../../../services/api";
@@ -105,12 +106,16 @@ export function usePermissionEditor(role: Role, permissions: Permission[], initi
   const [query, setQuery] = useState("");
   const [onlySelected, setOnlySelected] = useState(false);
   const [showChanges, setShowChanges] = useState(false);
-  // Tujuan yang menunggu konfirmasi saat meninggalkan halaman (lewat breadcrumb) padahal
-  // masih ada perubahan belum disimpan; null = tidak ada dialog.
-  const [leaveTo, setLeaveTo] = useState<string | null>(null);
-
   const changes = diffPermissions(baseline, selected);
   const dirty = changes.added.length + changes.removed.length > 0;
+
+  // Perubahan belum disimpan menahan semua perpindahan di dalam aplikasi: sidebar,
+  // breadcrumb, tautan kembali, maupun tombol back browser. Pindah ke /login (logout)
+  // dan perubahan query string di halaman yang sama tidak ditahan.
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      dirty && nextLocation.pathname !== currentLocation.pathname && nextLocation.pathname !== "/login",
+  );
 
   // Peringatan bawaan browser bila tab ditutup/dimuat ulang saat ada perubahan belum disimpan.
   useEffect(() => {
@@ -168,8 +173,10 @@ export function usePermissionEditor(role: Role, permissions: Permission[], initi
     dirty,
     showChanges,
     setShowChanges,
-    leaveTo,
-    requestLeave: setLeaveTo,
+    /** true = ada perpindahan halaman yang menunggu konfirmasi. */
+    leaving: blocker.state === "blocked",
+    confirmLeave: () => blocker.proceed?.(),
+    cancelLeave: () => blocker.reset?.(),
     save,
     saving: mutation.isPending,
     saveError,

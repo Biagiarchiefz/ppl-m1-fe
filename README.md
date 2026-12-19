@@ -112,10 +112,10 @@ src/
 ├── services/api.ts    # Instance axios + penanganan error dan 401
 ├── store/             # zustand: auth, ui (tema/sidebar), toast
 ├── context/           # AppProviders (QueryClientProvider + Toaster)
-├── config/            # env, navigasi menu, akses, queryClient, modules.json
+├── config/            # env, navigasi menu, akses, queryClient
 ├── types/             # Tipe domain/API per berkas, diekspor lewat index.ts
 └── utils/             # Validator zod bersama, pemetaan error form, dll.
-docs/                  # Panduan integrasi, kontrak hak akses, catatan backend
+docs/                  # Kontrak hak akses, catatan backend
 ```
 
 ## Arsitektur singkat
@@ -149,13 +149,10 @@ Proyek di-deploy ke **Vercel**. Aturan di `vercel.json`:
 - `/api/*` diteruskan ke backend `https://ppl-m1-be.vercel.app`.
 - Rute lain diarahkan ke `index.html` agar routing SPA berjalan.
 
-Modul kelompok lain juga ditampilkan lewat rewrite di domain yang sama, sehingga sesi login bisa dipakai bersama. Caranya dijelaskan di panduan integrasi di bawah.
-
 ## Dokumen terkait
 
 | Dokumen | Untuk siapa | Isi |
 |---|---|---|
-| [docs/PANDUAN-INTEGRASI-MODUL.md](docs/PANDUAN-INTEGRASI-MODUL.md) | Kelompok modul lain | Cara memasang menu modul ke dashboard M1, memakai login M1, dan memverifikasi token. |
 | [docs/kontrak-standar-fitur-hak-akses.md](docs/kontrak-standar-fitur-hak-akses.md) | Semua kelompok | Kontrak slug RBAC v1.2: format `domain.entitas.aksi`, aksi standar, aturan domain, alur pendaftaran, dan isi JWT. |
 | [docs/catatan-backend.md](docs/catatan-backend.md) | Tim backend M1 | Perubahan yang dibutuhkan di backend, model data, dan endpoint registry hak akses. |
 
